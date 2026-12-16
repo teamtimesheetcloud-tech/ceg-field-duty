@@ -140,6 +140,13 @@ td.num, th.num { text-align: right; font-family: var(--f-mono); font-variant-num
 tr.off td { color: var(--muted); }
 tr.sel td { background: var(--blue-soft); }
 .card.warn { border-left: 4px solid #E8A33D; }
+.gup { color: #2E7D32; font-weight: 600; white-space: nowrap; } .gdn { color: #C62828; font-weight: 600; white-space: nowrap; }
+.gtile { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; } .gtile b { display: block; font-size: 1.15rem; }
+ul.insights { margin: 10px 0 4px; padding-left: 18px; line-height: 1.55; }
+button.linkbtn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+table.gas td, table.gas th { white-space: nowrap; } tr.total td { border-top: 2px solid var(--line); }
+.pill-btn { border: 0; border-radius: 999px; padding: 3px 12px; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.pill-btn.on { background: #69BD45; color: #0B2E12; } .pill-btn.off { background: #C9CED6; color: #333; }
 .card-sub { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
 ul.flags { margin: 6px 0; padding-left: 18px; color: #B25E00; font-size: .9rem; }
 .wa { margin: 10px 0; }
@@ -407,7 +414,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     } catch (e) { if (!opt.quietError) toast(e.message || "Could not reach the server.", true); return { ok: false, error: e.message || "Could not reach the server." }; }
     finally { bg ? bgBusy(false) : busy(false); }
   }
-  const NEED_SERVER = "2026-12-15a";
+  const NEED_SERVER = "2026-12-16b";
   const SUPPORT_MAX = 1; // support technicians per post (same as server)
   const serverOld = () => S && (!S.serverVersion || S.serverVersion < NEED_SERVER);
   const QR = () => S && S.visitMode === "qr"; // false = simple "Visited" tap (no QR yet)
@@ -586,7 +593,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
 
   /* ================= navigation ================= */
   const TABS = {
-    engineer: [["home", "Home"], ["overview", "Overview"], ["approvals", "Approvals"], ["prepare", "Prepare roster"], ["jobs", "Jobs"], ["messages", "Chat"], ["issues", "Site issues"], ["meter", "Meter reading"], ["siteinfo", "Site info"], ["library", "Library"], ["board", "Roster board"], ["team", "Team"], ["sites", "Sites & slots"], ["qr", "QR codes"], ["timesheets", "Timesheets"], ["kpi", "KPI"], ["logs", "Logs"]],
+    engineer: [["home", "Home"], ["overview", "Overview"], ["approvals", "Approvals"], ["prepare", "Prepare roster"], ["jobs", "Jobs"], ["messages", "Chat"], ["issues", "Site issues"], ["meter", "Meter reading"], ["gasreport", "Consumption report"], ["siteinfo", "Site info"], ["library", "Library"], ["board", "Roster board"], ["team", "Team"], ["sites", "Sites & slots"], ["qr", "QR codes"], ["timesheets", "Timesheets"], ["kpi", "KPI"], ["logs", "Logs"]],
     supervisor: [["home", "Home"], ["today", "Site visits"], ["prepare", "Prepare roster"], ["jobs", "Jobs"], ["approvals", "Approvals"], ["messages", "Chat"], ["issues", "Site issues"], ["meter", "Meter reading"], ["siteinfo", "Site info"], ["library", "Library"], ["board", "Roster board"], ["team", "My team"]],
     technician: [["home", "Home"], ["today", "Today"], ["jobs", "My jobs"], ["emergency", "Emergency duty"], ["leave", "Leave"], ["messages", "Chat"], ["issues", "Site issues"], ["meter", "Meter reading"], ["siteinfo", "Site info"], ["library", "Library"], ["mysheet", "My timesheet"], ["mykpi", "My KPI"], ["board", "Roster board"]]
   };
@@ -615,7 +622,8 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     leave: '<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M9 15h6"/>',
     mysheet: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
     mykpi: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
-    meter: '<path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.5"/><path d="M4 19h16"/>'
+    meter: '<path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.5"/><path d="M4 19h16"/>',
+    gasreport: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>'
   };
   const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || IC.overview}</svg>`;
   const STAR = (on) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
@@ -1098,6 +1106,10 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     const flagged = reads.filter((x) => x.r && (x.r.flags || []).length);
     const missing = reads.filter((x) => !x.r || x.r.reading === null || x.r.reading === "");
     const live = {}; (mm.roamsLatest || []).forEach((r) => { live[r.key] = r; });
+    const canEdit = eng || (d === TODAY() && !conf);
+    const hhmm = (s) => String(s || "").slice(11, 16);
+    const lastUpd = mm.meterReads.filter((x) => x.date === d && x.by).sort((a, b) => (String(a.at) < String(b.at) ? -1 : 1)).pop();
+    const mo = mm.morning || {}; const moToday = mo.date === TODAY();
     const offNow = d === TODAY() ? mm.meters.filter((m) => m.active !== false && !m.manual && m.roams && (!live[m.roams] || live[m.roams].offline)) : [];
     const editRow = (m, r, why) => `<form class="meterEdit card-sub" data-meter="${m.id}" data-date="${d}">
         <div class="row between"><b>${esc(mLabel(m))}</b>${m.manual ? '<span class="pill">Manual site</span>' : ""}</div>
@@ -1109,22 +1121,31 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
         </div>
         <div class="row">${why && why.length && r && r.reading !== null && r.reading !== "" ? `<button type="button" class="btn" data-act="meterOk" data-id="${m.id}" data-date="${d}">Value is correct</button>` : ""}<button class="btn primary">Save</button>${ui.meterOpen === m.id ? `<button type="button" class="btn" data-act="meterClose">Cancel</button>` : ""}</div>
       </form>`;
-    const statusLine = st.ok === false ? `<p class="bad">⚠ ${esc(st.error || "PRMS Live data not available.")}</p>`
-      : st.at ? `<p class="small muted">Last PRMS Live data: ${esc(String(st.at).replace("T", " ").slice(0, 16))}${st.updated ? " · portal time " + esc(String(st.updated).replace("T", " ").slice(0, 16)) : ""} · ${st.count || 0} sites</p>`
-      : `<p class="small muted">No PRMS Live file received yet. Readings can still be entered by hand.</p>`;
+    const statusLine = d !== TODAY() ? "" : moToday ? `<p class="small muted">✓ Today's PRMS Live data received at ${esc(hhmm(mo.fileAt))} – ${mo.count} sites${mo.offline ? `, <span class="bad">${mo.offline} offline</span>` : ""}.</p>`
+      : st.ok === false ? `<p class="bad">⚠ ${esc(st.error || "PRMS Live data not available.")}</p>`
+      : `<p class="bad">⚠ No PRMS Live data for today yet (expected at ${esc(mm.meterCutoff || "08:00")}). ${st.at ? "Last file: " + esc(String(st.at).replace("T", " ").slice(0, 16)) + "." : ""}</p>`;
+    const who = (id, at) => `<b>${esc(nm(id))}</b> at ${esc(hhmm(at))}`;
+    const trail = day ? `<div class="small" style="margin:6px 0;line-height:1.7">
+        ${day.preparedBy ? `Generated by ${who(day.preparedBy, day.preparedAt)}<br>` : ""}
+        ${conf ? `<span class="ok">Confirmed by ${day.confirmedBy ? who(day.confirmedBy, day.confirmedAt) : "—"}</span>` : ""}</div>` : "";
+    const late = d === TODAY() && !conf && nowHM() >= (mm.meterDeadline || "09:00");
+    const canGen = d === TODAY() && (!day || (eng && !conf));
     const head = `<section class="card"><div class="row between"><h2>Daily meter reading</h2>
         <label class="field"><span>Date</span><select id="meterDate">${days.map((x) => `<option value="${x}" ${x === d ? "selected" : ""}>${fmtD(x)}${x === TODAY() ? " (today)" : ""}</option>`).join("")}</select></label></div>
-      <div class="row">${!day ? '<span class="pill amber">Not prepared yet</span>' : conf ? `<span class="pill green">Confirmed${day.confirmedBy ? " by " + esc(nm(day.confirmedBy)) : ""}</span>` : '<span class="pill blue">Draft – check and confirm</span>'}
-        <span class="small muted">Reading time ${esc(mm.meterCutoff || "08:00")}</span></div>
-      ${statusLine}
-      ${(() => { if (!day || !day.snapAt) return ""; const hm = String(day.snapAt).slice(11, 16), co = mm.meterCutoff || "08:00"; const diff = Math.abs((+hm.slice(0, 2) * 60 + +hm.slice(3)) - (+co.slice(0, 2) * 60 + +co.slice(3))); return diff > 60 ? `<p class="bad">⚠ These PRMS Live readings were taken at ${esc(hm)}, not at the reading time ${esc(co)}. Consumption includes the extra hours – use "Refresh from PRMS Live" near ${esc(co)} or correct the readings.</p>` : `<p class="small muted">Readings taken at ${esc(hm)}.</p>`; })()}
-      <div class="row"><button class="btn" data-act="meterLive">Live PRMS values</button>${d === TODAY() && !conf ? `<button class="btn primary" data-act="meterRefresh">${day ? "Refresh from PRMS Live" : "Prepare from PRMS Live"}</button>` : ""}
-        ${day && !conf ? `<button class="btn go" data-act="meterConfirm" ${flagged.length ? "disabled" : ""}>Confirm readings</button>` : ""}${conf && eng ? `<button class="btn" data-act="meterReopen">Reopen</button>` : ""}</div>
-      ${day && !conf && flagged.length ? `<p class="small muted">Check the ${flagged.length} item(s) below first. Then confirm and copy the messages.</p>` : ""}</section>`;
+      <div class="row">${!day ? '<span class="pill amber">Not generated yet</span>' : conf ? '<span class="pill green">Confirmed</span>' : '<span class="pill blue">Draft – check and confirm</span>'}
+        <span class="small muted">Reading ${esc(mm.meterCutoff || "08:00")} · confirm by ${esc(mm.meterDeadline || "09:00")}</span></div>
+      ${late ? `<p class="bad"><b>⚠ Not confirmed – the ${esc(mm.meterDeadline || "09:00")} deadline has passed.</b></p>` : ""}
+      ${trail}${statusLine}
+      ${(() => { if (!day || !day.snapAt) return ""; const hm = hhmm(day.snapAt), co = mm.meterCutoff || "08:00"; const diff = Math.abs((+hm.slice(0, 2) * 60 + +hm.slice(3)) - (+co.slice(0, 2) * 60 + +co.slice(3))); return diff > 60 ? `<p class="bad">⚠ These PRMS Live readings were taken at ${esc(hm)}, not at the reading time ${esc(co)}. Consumption includes the extra hours – correct the readings if needed.</p>` : ""; })()}
+      <div class="row">${canGen ? `<button class="btn primary" data-act="meterGenerate">${day ? "Generate again" : "Generate reading"}</button>` : ""}
+        ${day && !conf ? `<button class="btn go" data-act="meterConfirm" ${flagged.length ? "disabled" : ""}>Confirm readings</button>` : ""}
+        ${eng ? `<button class="btn" data-act="meterLive">Live PRMS values</button>` : ""}${conf && eng ? `<button class="btn" data-act="meterReopen">Reopen</button>` : ""}</div>
+      ${day && !conf && flagged.length ? `<p class="small muted">Fix or check the ${flagged.length} item(s) below, set ON/OFF for each site, then confirm.</p>` : ""}
+      ${day && !conf && !flagged.length ? '<p class="small muted">Check the ON/OFF status of each site, then confirm. The WhatsApp messages appear after confirming.</p>' : ""}</section>`;
     const offCard = offNow.length ? `<section class="card warn"><h2>Offline in PRMS Live now (${offNow.length})</h2>
       ${offNow.map((m) => `<div class="row between"><span><b>${esc(mLabel(m))}</b> <span class="small muted">${esc(m.roams)}</span></span><span class="pill red">${esc(live[m.roams] ? live[m.roams].trip || "No Data" : "Not in PRMS Live")}</span></div>`).join("")}
       <p class="small muted">The technician on duty for each site was notified. Check the site and the gateway.</p></section>` : "";
-    const checks = day && !conf ? `<section class="card ${flagged.length ? "warn" : ""}"><h2>${flagged.length ? "Check before posting (" + flagged.length + ")" : "Checks"}</h2>
+    const checks = day && !conf && canEdit ? `<section class="card ${flagged.length ? "warn" : ""}"><h2>${flagged.length ? "Check before posting (" + flagged.length + ")" : "Checks"}</h2>
       ${flagged.length ? flagged.map((x) => editRow(x.m, x.r, x.r.flags)).join("") : '<p class="ok">✓ No issues found. Review the values below, then confirm.</p>'}</section>` : "";
     const tables = mm.meterGroups.map((g) => {
       const rows = reads.filter((x) => x.m.group === g.id);
@@ -1133,14 +1154,15 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
           <td><b>${esc(mLabel(m))}</b>${m.manual ? ' <span class="pill">Manual</span>' : ""}${r && r.note ? `<br><span class="small muted">${esc(r.note)}${r.by ? " – " + esc(nm(r.by)) : ""}</span>` : ""}</td>
           <td class="num mono">${r && r.reading !== null && r.reading !== "" ? (m.unit && m.unit !== "Sm3" ? esc(String(r.reading)) + " " + esc(m.unit) : fmtI(r.reading)) : '<span class="muted">—</span>'}</td>
           <td class="num mono">${r && r.cons !== null && r.cons !== "" && r.cons !== undefined ? (Number(r.cons) < 0 ? `<span class="bad">${fmtI(r.cons)}</span>` : fmtI(r.cons)) : "-"}</td>
-          <td>${r ? `<span class="pill ${r.status === "OFF" ? "" : "green"}">${esc(r.status || "ON")}</span>` : ""}${r && (r.flags || []).length ? ' <span class="pill amber">Check</span>' : ""}</td>
-          <td>${!conf || eng ? `<button class="btn sm" data-act="meterOpen" data-id="${m.id}">Edit</button>` : ""}</td></tr>`).join("")}
+          <td>${r ? (canEdit && !conf ? `<button type="button" class="pill-btn ${r.status === "OFF" ? "off" : "on"}" data-act="meterStatus" data-id="${m.id}" title="Tap to change ON/OFF">${esc(r.status || "ON")}</button>` : `<span class="pill ${r.status === "OFF" ? "" : "green"}">${esc(r.status || "ON")}</span>`) : ""}${r && (r.flags || []).length ? ' <span class="pill amber">Check</span>' : ""}</td>
+          <td>${canEdit && day ? `<button class="btn sm" data-act="meterOpen" data-id="${m.id}">Edit</button>` : ""}</td></tr>`).join("")}
         </tbody></table></div></section>`;
     }).join("");
-    const wa = day ? `<section class="card">${conf ? "<h2>WhatsApp messages</h2>" : '<details><summary><b>WhatsApp messages</b> <span class="small muted">preview – confirm the readings first, then copy</span></summary>'}
-      ${mm.meterGroups.map((g) => { const tx = waText(d, g); return `<div class="wa"><div class="row between"><b>${esc(g.title)}</b><span class="row"><button class="btn sm" data-act="waCopy" data-g="${g.id}" ${conf ? "" : "disabled"}>Copy</button><a class="btn sm go ${conf ? "" : "disabled"}" ${conf ? `href="https://wa.me/?text=${encodeURIComponent(tx)}" target="_blank" rel="noopener"` : ""}>WhatsApp</a></span></div><pre class="wa-text">${esc(tx)}</pre></div>`; }).join("")}${conf ? "" : "</details>"}</section>` : "";
+    const wa = conf ? `<section class="card"><h2>WhatsApp messages</h2>
+      ${mm.meterGroups.map((g) => { const tx = waText(d, g); return `<div class="wa"><div class="row between"><b>${esc(g.title)}</b><span class="row"><button class="btn sm" data-act="waCopy" data-g="${g.id}">Copy</button><a class="btn sm go" href="https://wa.me/?text=${encodeURIComponent(tx)}" target="_blank" rel="noopener">WhatsApp</a></span></div><pre class="wa-text">${esc(tx)}</pre></div>`; }).join("")}</section>` : "";
     const cfg = eng ? `<section class="card"><details ${ui.meterCfg ? "open" : ""} id="meterCfg"><summary><b>Meter settings</b> <span class="small muted">sites, groups, PRMS Live link, reading time</span></summary>
       <form class="form-inline" id="fMeterTime"><label class="field"><span>Reading time (cut-off)</span><input name="cutoff" value="${esc(mm.meterCutoff || "08:00")}" placeholder="08:00" style="width:90px"></label>
+        <label class="field"><span>Confirm by</span><input name="deadline" value="${esc(mm.meterDeadline || "09:00")}" placeholder="09:00" style="width:90px"></label>
         <label class="field"><span>Google Drive folder</span><input name="folder" value="${esc(mm.roamsFolder || "ROAMS")}" style="width:140px"></label><button class="btn">Save</button></form>
       <div class="tablewrap"><table><thead><tr><th>#</th><th>Name in WhatsApp</th><th>Group</th><th>PRMS Live site</th><th>Unit</th><th>App site (alerts)</th><th>Active</th></tr></thead><tbody>
       ${mm.meters.map((m) => `<tr data-mcfg="${m.id}"><td><input data-mf="order" value="${m.order || ""}" style="width:48px"></td><td><input data-mf="label" value="${esc(m.label)}" style="width:150px"></td>
@@ -1166,6 +1188,109 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
             <td>${lv ? `<span class="pill ${lv.offline ? "red" : "green"}">${esc(lv.offline ? lv.trip || "No Data" : lv.trip || "Normal")}</span>` : m.manual ? "" : '<span class="pill red">Missing</span>'}</td></tr>`; }).join("")}
       </tbody></table></div>`).join("")}</section>` : "";
     return `<div class="stack">${head}${liveCard}${offCard}${checks}${tables}${wa}${cfg}</div>`;
+  }
+  /* ================= Consumption report (Engineer) ================= */
+  async function gasLoad(force) {
+    if (ui.gas && !force) return;
+    if (ui.gasLoading) return; ui.gasLoading = true;
+    try { const r = await call("gasData", { payload: {} }); if (r && r.ok) ui.gas = r.gas; else toast((r && r.error) || "Could not load the report.", true); }
+    catch (e) { toast("Could not load the report.", true); }
+    ui.gasLoading = false; render();
+  }
+  const pct = (a, b) => (b ? Math.round(((a - b) / b) * 100) : null);
+  const arrow = (p) => p === null ? '<span class="muted">–</span>' : `<span class="${p < 0 ? "gdn" : "gup"}">${p > 0 ? "▲" : p < 0 ? "▼" : "■"} ${Math.abs(p) > 999 ? "999+" : Math.abs(p)}%</span>`;
+  function gasCalc(g, d) {
+    const by = {}; const dates = new Set();
+    g.rows.forEach(([dd, c, v]) => { (by[c] = by[c] || {})[dd] = v; dates.add(dd); });
+    const all = [...dates].sort(); const custs = Object.keys(by).sort();
+    const val = (c, x) => (by[c] && by[c][x]) || 0;
+    const tot = (x) => custs.reduce((s, c) => s + val(c, x), 0);
+    const back = (n) => addDays(d, -n);
+    const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
+    const win = (n) => Array.from({ length: n }, (_, i) => back(i + 1)).filter((x) => dates.has(x));
+    const w7 = win(7), w30 = win(30), sameWd = [7, 14, 21, 28].map(back).filter((x) => dates.has(x));
+    const mon = d.slice(0, 7), dayN = +d.slice(8), dim = new Date(+d.slice(0, 4), +d.slice(5, 7), 0).getDate();
+    const pm = addDays(mon + "-01", -1).slice(0, 7);
+    const mtdDates = all.filter((x) => x.slice(0, 7) === mon && x <= d), pmDates = all.filter((x) => x.slice(0, 7) === pm && +x.slice(8) <= dayN);
+    const rows = custs.map((c) => {
+      const today = val(c, d), avg7 = mean(w7.map((x) => val(c, x))), usual = sameWd.length >= 2 ? mean(sameWd.map((x) => val(c, x))) : avg7;
+      const last30 = w30.map((x) => [x, val(c, x)]); const run = last30.filter((x) => x[1] > 0);
+      const peak = last30.reduce((m, x) => (x[1] > m[1] ? x : m), ["", 0]); const low = run.reduce((m, x) => (x[1] < m[1] ? x : m), ["", Infinity]);
+      const zeroDays = last30.filter((x) => x[1] <= 0).length;
+      const mtd = mtdDates.reduce((s, x) => s + val(c, x), 0), pmtd = pmDates.reduce((s, x) => s + val(c, x), 0);
+      const proj = mtdDates.length ? (mtd / mtdDates.length) * dim : 0;
+      const k = (S.gasCon || {})[c] || (g.contracts || {})[c] || {};
+      const flags = [];
+      if (usual >= 300 && today <= 0) flags.push(["red", "Stopped"]);
+      else if (usual >= 300 && today < usual * 0.6) flags.push(["amber", "Low"]);
+      else if (usual >= 300 && today > usual * 1.4) flags.push(["blue", "High"]);
+      if (today > 0 && peak[1] > 0 && today >= peak[1]) flags.push(["green", "30-day peak"]);
+      if (k.mgo && proj < k.mgo) flags.push(["red", "Below MGO pace"]);
+      return { c, short: k.short || "", today, avg7, usual, dUsual: pct(today, usual), sameWk: val(c, back(7)), peak, low: low[1] === Infinity ? ["", 0] : low, zeroDays, pctPeak: peak[1] ? Math.round((today / peak[1]) * 100) : null, mtd, pmtd, proj, mgo: k.mgo || 0, mcq: k.mcq || 0, cap: k.cap || 0, flags };
+    });
+    const T = { today: tot(d), prev: tot(back(1)), wk: tot(back(7)), usual: sameWd.length >= 2 ? mean(sameWd.map(tot)) : mean(w7.map(tot)), avg30: mean(w30.map(tot)),
+      mtd: rows.reduce((s, r) => s + r.mtd, 0), pmtd: rows.reduce((s, r) => s + r.pmtd, 0), proj: rows.reduce((s, r) => s + r.proj, 0), mgo: rows.reduce((s, r) => s + r.mgo, 0), mcq: rows.reduce((s, r) => s + r.mcq, 0), days: mtdDates.length, dim, pm };
+    const peakDay = w30.concat([d]).reduce((m, x) => (tot(x) > m[1] ? [x, tot(x)] : m), ["", 0]);
+    const wdAvg = {}; all.filter((x) => x < TODAY()).forEach((x) => { const w = parse(x).getDay(); (wdAvg[w] = wdAvg[w] || []).push(tot(x)); });
+    return { all, custs, rows, T, peakDay, wdAvg: Object.fromEntries(Object.entries(wdAvg).map(([w, a]) => [w, mean(a)])), tot };
+  }
+  function gasReportView() {
+    if (!ui.gas) { gasLoad(); return `<section class="card"><h2>Consumption report</h2><p class="muted">Loading…</p></section>`; }
+    const g = ui.gas; const dates = [...new Set(g.rows.map((r) => r[0]))].sort();
+    if (!dates.length) return `<section class="card"><h2>Consumption report</h2><p>No data yet.</p></section>`;
+    const full = dates.filter((x) => x < TODAY());
+    const d = dates.includes(ui.gasDate) ? ui.gasDate : (full[full.length - 1] || dates[dates.length - 1]);
+    const R = gasCalc(g, d); const T = R.T; const partial = d >= TODAY();
+    const wdName = (n) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][n];
+    const tile = (lbl, v, sub) => `<div class="gtile"><span class="label">${lbl}</span><b class="mono">${v}</b>${sub ? `<span class="small">${sub}</span>` : ""}</div>`;
+    // insights
+    const ins = [];
+    const stopped = R.rows.filter((r) => r.flags.some((f) => f[1] === "Stopped"));
+    const lows = R.rows.filter((r) => r.flags.some((f) => f[1] === "Low")).sort((a, b) => a.dUsual - b.dUsual);
+    const highs = R.rows.filter((r) => r.flags.some((f) => f[1] === "High")).sort((a, b) => b.dUsual - a.dUsual);
+    const mgoRisk = R.rows.filter((r) => r.flags.some((f) => f[1] === "Below MGO pace")).sort((a, b) => a.proj / a.mgo - b.proj / b.mgo);
+    const pu = pct(T.today, T.usual);
+    ins.push(`Total <b>${fmtI(T.today)} Sm³</b> on ${fmtD(d)} (${wdName(parse(d).getDay())}) – ${pu === null ? "" : (pu >= 0 ? pu + "% above" : -pu + "% below")} the usual ${wdName(parse(d).getDay())} (${fmtI(T.usual)}).`);
+    if (stopped.length) ins.push(`<b>No consumption:</b> ${stopped.map((r) => esc(r.c)).join(", ")}.`);
+    if (lows.length) ins.push(`<b>Much lower than usual:</b> ${lows.slice(0, 6).map((r) => `${esc(r.c)} (${r.dUsual}%)`).join(", ")}.`);
+    if (highs.length) ins.push(`<b>Much higher than usual:</b> ${highs.slice(0, 6).map((r) => `${esc(r.c)} (+${r.dUsual}%)`).join(", ")}.`);
+    if (mgoRisk.length) ins.push(`<b>Heading below monthly MGO:</b> ${mgoRisk.slice(0, 8).map((r) => `${esc(r.c)} (${Math.round((r.proj / r.mgo) * 100)}%)`).join(", ")}.`);
+    const sun = R.wdAvg[0], wk = [1, 2, 3, 4, 5, 6].map((w) => R.wdAvg[w]).filter(Boolean);
+    if (sun && wk.length) ins.push(`Pattern: Sundays average ${fmtI(sun)} Sm³, about ${Math.round((1 - sun / (wk.reduce((a, b) => a + b, 0) / wk.length)) * 100)}% below other days.`);
+    // chart: daily totals
+    const cd = R.all.filter((x) => x <= d).slice(-45); const mx = Math.max(...cd.map(R.tot), 1);
+    const sel = ui.gasCust; const cdv = (x) => (sel ? (g.rows.find((r) => r[0] === x && r[1] === sel) || [0, 0, 0])[2] : R.tot(x)); const mxs = Math.max(...cd.map(cdv), 1);
+    const bw = 100 / Math.max(cd.length, 1);
+    const chart = `<svg viewBox="0 0 100 42" preserveAspectRatio="none" style="width:100%;height:180px;display:block" role="img" aria-label="Daily consumption">
+      ${cd.map((x, i) => { const v = cdv(x), h = (v / (sel ? mxs : mx)) * 38; const sunday = parse(x).getDay() === 0; return `<rect x="${(i * bw + bw * 0.12).toFixed(2)}" y="${(40 - h).toFixed(2)}" width="${(bw * 0.76).toFixed(2)}" height="${h.toFixed(2)}" fill="${x === d ? "#69BD45" : sunday ? "#9DB7D3" : "#115FA0"}"><title>${fmtD(x)}: ${fmtI(v)} Sm³</title></rect>`; }).join("")}
+      <line x1="0" x2="100" y1="40" y2="40" stroke="#888" stroke-width="0.2"/></svg>
+      <div class="row between small muted"><span>${fmtD(cd[0])}</span><span>${sel ? esc(sel) : "All customers"} · peak ${fmtI(sel ? mxs : mx)} Sm³ · light bars = Sundays</span><span>${fmtD(cd[cd.length - 1])}</span></div>`;
+    const idle = R.rows.filter((r) => !r.today && !r.peak[1]);
+    const sortKey = ui.gasSort || "today"; const rows = R.rows.filter((r) => r.today || r.peak[1]).sort((a, b) => sortKey === "name" ? a.c.localeCompare(b.c) : sortKey === "delta" ? (a.dUsual ?? 999) - (b.dUsual ?? 999) : b[sortKey] - a[sortKey]);
+    const th = (k, l, cls) => `<th class="${cls || ""}"><button class="linkbtn" data-act="gasSort" data-id="${k}">${l}${sortKey === k ? " ▾" : ""}</button></th>`;
+    return `<div class="stack">
+      <section class="card"><div class="row between"><h2>Consumption report</h2>
+        <label class="field"><span>Day</span><select id="gasDate">${dates.slice().reverse().map((x) => `<option value="${x}" ${x === d ? "selected" : ""}>${fmtD(x)}${x >= TODAY() ? " (today – so far)" : ""}</option>`).join("")}</select></label></div>
+        ${partial ? '<p class="bad">⚠ Today is not finished – values are only up to now.</p>' : ""}
+        <div class="kv">${tile("Day total", fmtI(T.today) + " Sm³", "vs previous day " + arrow(pct(T.today, T.prev)))}${tile("Same day last week", fmtI(T.wk), arrow(pct(T.today, T.wk)))}${tile("Usual " + wdName(parse(d).getDay()), fmtI(T.usual), arrow(pu))}${tile("30-day average", fmtI(T.avg30), arrow(pct(T.today, T.avg30)))}
+          ${tile("Month to date", fmtI(T.mtd), "vs same days of " + T.pm.slice(5) + "/" + T.pm.slice(0, 4) + " " + arrow(pct(T.mtd, T.pmtd)))}${tile("Projected month", fmtI(T.proj), T.mgo ? Math.round((T.proj / T.mgo) * 100) + "% of total MGO" : "")}${tile("30-day peak day", fmtI(R.peakDay[1]), fmtD(R.peakDay[0]))}</div>
+        <ul class="insights">${ins.map((x) => `<li>${x}</li>`).join("")}</ul>
+        <p class="small muted">Source: PRMS Live "Gas Sales Insights" daily consumption (midnight to midnight). Last update: ${(g.status || {}).at ? esc(String(g.status.at).replace("T", " ").slice(0, 16)) : "Nov–Dec 2026 portal figures"}.</p></section>
+      <section class="card"><div class="row between"><h2>Daily trend</h2>${sel ? `<button class="btn sm" data-act="gasCust" data-id="">Show all customers</button>` : '<span class="small muted">Tap a customer below to see its own trend</span>'}</div>${chart}</section>
+      <section class="card"><h2>By customer – ${fmtD(d)}</h2><div class="tablewrap"><table class="gas"><thead><tr>${th("name", "Customer")}${th("today", "Day", "num")}${th("usual", "Usual", "num")}${th("delta", "vs usual", "num")}<th class="num">Last week</th><th class="num">30-day peak</th><th class="num">% of peak</th><th class="num">30-day low</th><th class="num">Zero days</th><th>Flags</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr class="${ui.gasCust === r.c ? "sel" : ""}"><td><button class="linkbtn" data-act="gasCust" data-id="${esc(r.c)}"><b>${esc(r.c)}</b></button>${r.short ? ` <span class="small muted">${esc(r.short)}</span>` : ""}</td>
+          <td class="num mono"><b>${fmtI(r.today)}</b></td><td class="num mono">${fmtI(r.usual)}</td><td class="num">${arrow(r.dUsual)}</td><td class="num mono">${fmtI(r.sameWk)}</td>
+          <td class="num mono">${fmtI(r.peak[1])}<br><span class="small muted">${r.peak[0] ? fmtD(r.peak[0]) : ""}</span></td><td class="num">${r.pctPeak === null ? "–" : r.pctPeak + "%"}</td>
+          <td class="num mono">${r.low[1] ? fmtI(r.low[1]) : "–"}</td><td class="num">${r.zeroDays || ""}</td><td>${r.flags.map((f) => `<span class="pill ${f[0]}">${f[1]}</span>`).join(" ")}</td></tr>`).join("")}
+        <tr class="total"><td><b>Total</b></td><td class="num mono"><b>${fmtI(T.today)}</b></td><td class="num mono">${fmtI(T.usual)}</td><td class="num">${arrow(pu)}</td><td class="num mono">${fmtI(T.wk)}</td><td colspan="5"></td></tr>
+        </tbody></table></div><p class="small muted">Usual = average of the same weekday over the last 4 weeks. Flags: Stopped (no gas), Low (&lt;60% of usual), High (&gt;140%), 30-day peak, Below MGO pace (projected month under MGO).${idle.length ? ` No gas in the last 30 days: ${idle.map((r) => esc(r.c)).join(", ")}.` : ""}</p></section>
+      <section class="card"><h2>Month to date vs contract – ${T.days} of ${T.dim} days</h2><div class="tablewrap"><table><thead><tr><th>Customer</th><th class="num">MTD</th><th class="num">Same days last month</th><th class="num">Projected month</th><th class="num">MGO</th><th class="num">Proj. % MGO</th><th class="num">Contract</th><th class="num">Proj. % contract</th></tr></thead><tbody>
+        ${R.rows.filter((r) => r.mtd || r.mgo).sort((a, b) => (a.mgo ? a.proj / a.mgo : 9) - (b.mgo ? b.proj / b.mgo : 9)).map((r) => { const pg = r.mgo ? Math.round((r.proj / r.mgo) * 100) : null, pc = r.mcq ? Math.round((r.proj / r.mcq) * 100) : null;
+          return `<tr><td>${esc(r.c)}</td><td class="num mono">${fmtI(r.mtd)}</td><td class="num mono">${fmtI(r.pmtd)} ${arrow(pct(r.mtd, r.pmtd))}</td><td class="num mono">${fmtI(r.proj)}</td><td class="num mono">${r.mgo ? fmtI(r.mgo) : "–"}</td>
+            <td class="num">${pg === null ? "–" : `<span class="pill ${pg < 100 ? "red" : pg < 110 ? "amber" : "green"}">${pg}%</span>`}</td><td class="num mono">${r.mcq ? fmtI(r.mcq) : "–"}</td><td class="num">${pc === null ? "–" : pc + "%"}</td></tr>`; }).join("")}
+        <tr class="total"><td><b>Total</b></td><td class="num mono"><b>${fmtI(T.mtd)}</b></td><td class="num mono">${fmtI(T.pmtd)} ${arrow(pct(T.mtd, T.pmtd))}</td><td class="num mono"><b>${fmtI(T.proj)}</b></td><td class="num mono">${fmtI(T.mgo)}</td><td class="num">${T.mgo ? Math.round((T.proj / T.mgo) * 100) + "%" : "–"}</td><td class="num mono">${fmtI(T.mcq)}</td><td class="num">${T.mcq ? Math.round((T.proj / T.mcq) * 100) + "%" : "–"}</td></tr>
+        </tbody></table></div><p class="small muted">Projected month = month-to-date ÷ days so far × days in month. Red = projected below MGO.</p></section>
+      <div class="row"><button class="btn" data-act="gasReload">Reload data</button></div></div>`;
   }
   function siteInfoView() {
     const q = (ui.siteQ || "").toLowerCase(); const isEng = me().role === "engineer";
@@ -1874,7 +1999,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     $("#whoBox").innerHTML = `${esc(u.name)}<span>${roleLabel}</span>`;
     $("#syncInfo").textContent = lastSync ? "Updated " + nowHM() : "Updating…";
     const views = {
-      engineer: { meter: meterView, home: homeView, library: libraryView, issues: issuesView, siteinfo: siteInfoView, overview: engOverview, approvals: engApprovals, prepare: engPrepare, jobs: jobsAdmin, messages: messagesView, board: boardView, team: engTeam, sites: engSites, qr: engQr, timesheets: engTimesheets, kpi: engKpi, logs: engLogs },
+      engineer: { meter: meterView, gasreport: gasReportView, home: homeView, library: libraryView, issues: issuesView, siteinfo: siteInfoView, overview: engOverview, approvals: engApprovals, prepare: engPrepare, jobs: jobsAdmin, messages: messagesView, board: boardView, team: engTeam, sites: engSites, qr: engQr, timesheets: engTimesheets, kpi: engKpi, logs: engLogs },
       supervisor: { meter: meterView, home: homeView, library: libraryView, issues: issuesView, siteinfo: siteInfoView, today: techToday, prepare: supPrepare, jobs: jobsAdmin, approvals: supApprovals, messages: messagesView, board: boardView, team: () => `<div class="stack"><section class="card"><h2>My team</h2>${teamTable(techs(viewer))}</section><section class="card"><div class="row between"><h2>KPI · ${perLabel(ui.kpiMonth || "all")}</h2><label class="field"><span>Period</span><select id="kpiMonth">${periodOptions(ui.kpiMonth || "all")}</select></label></div>${supKpiHTML([u], ui.kpiMonth || "all", false)}<h3>My technicians</h3>${kpiTableHTML(techs(viewer), ui.kpiMonth || "all")}</section></div>` },
       technician: { meter: meterView, home: homeView, library: libraryView, issues: issuesView, siteinfo: siteInfoView, today: techToday, jobs: techJobs, messages: messagesView, emergency: techEmergency, leave: techLeave, mysheet: techSheet, mykpi: techKpi, board: boardView }
     }[u.role];
@@ -1888,6 +2013,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
 
   /* ================= events ================= */
   document.addEventListener("change", (e) => {
+    if (e.target.id === "gasDate") { ui.gasDate = e.target.value; render(); return; }
     if (e.target.id === "meterDate") { ui.meterDate = e.target.value; ui.meterOpen = null; render(); return; }
     const mrow = e.target.closest && e.target.closest("[data-mcfg]");
     if (mrow && e.target.dataset.mf) { ui.meterCfg = true; const k = e.target.dataset.mf; api("meterConfig", { id: mrow.dataset.mcfg, [k]: k === "active" ? e.target.checked : e.target.value }); return; }
@@ -1952,9 +2078,13 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
       case "submitRoster": { if (validate(ui.draft).length) return; const r = await api("saveRoster", { roster: ui.draft, submit: true }); if (r && r.ok) ui.draft = null; render(); return; }
       case "meterOpen": ui.meterOpen = id; render(); return;
       case "meterClose": ui.meterOpen = null; render(); return;
+      case "gasSort": ui.gasSort = id; render(); return;
+      case "gasCust": ui.gasCust = id || null; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return;
+      case "gasReload": ui.gas = null; render(); return;
       case "meterLive": ui.meterLive = true; await api("roamsNow", {}); render(); return;
       case "meterLiveClose": ui.meterLive = false; render(); return;
-      case "meterRefresh": await api("meterRefresh", { date: TODAY() }); return;
+      case "meterGenerate": { if (b.textContent.includes("again") && !arm()) return; await api("meterGenerate", {}); return; }
+      case "meterStatus": { const r = meterRead($("#meterDate").value, id); await api("meterEdit", { date: $("#meterDate").value, meter: id, status: r && r.status === "OFF" ? "ON" : "OFF" }); return; }
       case "meterConfirm": { const d = $("#meterDate").value; await api("meterConfirm", { date: d }); return; }
       case "meterReopen": { if (!arm()) return; await api("meterReopen", { date: $("#meterDate").value }); return; }
       case "meterOk": { const f = b.closest("form"); await api("meterEdit", { date: b.dataset.date, meter: id, check: true, note: f.elements.note.value.trim() || "Checked – value OK" }); return; }
@@ -2035,7 +2165,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
   document.addEventListener("submit", async (e) => {
     const f = e.target; if (f.id === "fLogin") return;
     if (f.classList.contains("meterEdit")) { e.preventDefault(); const r = await api("meterEdit", { date: f.dataset.date, meter: f.dataset.meter, reading: f.elements.reading.value, status: f.elements.status.value, note: f.elements.note.value.trim() }); if (r && r.ok) { ui.meterOpen = null; render(); } return; }
-    if (f.id === "fMeterTime") { e.preventDefault(); await api("meterConfig", { cutoff: f.elements.cutoff.value.trim() }); await api("meterConfig", { folder: f.elements.folder.value.trim() }); return; }
+    if (f.id === "fMeterTime") { e.preventDefault(); await api("meterConfig", { cutoff: f.elements.cutoff.value.trim() }); await api("meterConfig", { deadline: f.elements.deadline.value.trim() }); await api("meterConfig", { folder: f.elements.folder.value.trim() }); return; }
     if (f.id === "fMeterAdd") { e.preventDefault(); ui.meterCfg = true; await api("meterConfig", { label: f.elements.label.value.trim(), group: f.elements.group.value }); return; }
     if (f.classList.contains("supadd")) { e.preventDefault(); const r = await api("addSupport", { sup: f.dataset.sup, slot: f.elements.slot.value, tech: f.elements.tech.value }); render(); return; }
     e.preventDefault();
