@@ -139,6 +139,14 @@ td { padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: middl
 td.num, th.num { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 tr.off td { color: var(--muted); }
 tr.sel td { background: var(--blue-soft); }
+.card.warn { border-left: 4px solid #E8A33D; }
+.card-sub { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+ul.flags { margin: 6px 0; padding-left: 18px; color: #B25E00; font-size: .9rem; }
+.wa { margin: 10px 0; }
+pre.wa-text { user-select: text; -webkit-user-select: text; white-space: pre-wrap; background: var(--blue-soft); border-radius: 8px; padding: 10px 12px; font-size: .85rem; max-height: 260px; overflow: auto; margin: 6px 0 0; }
+a.btn.disabled { opacity: .45; pointer-events: none; }
+td.num, th.num { text-align: right; }
+p.bad, span.bad { color: #C62828; } p.ok { color: #2E7D32; }
 .slot .supsel { margin-top: 4px; font-size: .9rem; }
 .slot .btn.sm[data-ssupadd], .slot .btn.sm[data-esupadd] { justify-self: start; margin-top: 4px; }
 .supadd { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
@@ -399,7 +407,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     } catch (e) { if (!opt.quietError) toast(e.message || "Could not reach the server.", true); return { ok: false, error: e.message || "Could not reach the server." }; }
     finally { bg ? bgBusy(false) : busy(false); }
   }
-  const NEED_SERVER = "2026-11-17a";
+  const NEED_SERVER = "2026-12-15a";
   const SUPPORT_MAX = 1; // support technicians per post (same as server)
   const serverOld = () => S && (!S.serverVersion || S.serverVersion < NEED_SERVER);
   const QR = () => S && S.visitMode === "qr"; // false = simple "Visited" tap (no QR yet)
@@ -578,9 +586,9 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
 
   /* ================= navigation ================= */
   const TABS = {
-    engineer: [["home", "Home"], ["overview", "Overview"], ["approvals", "Approvals"], ["prepare", "Prepare roster"], ["jobs", "Jobs"], ["messages", "Chat"], ["issues", "Site issues"], ["siteinfo", "Site info"], ["library", "Library"], ["board", "Roster board"], ["team", "Team"], ["sites", "Sites & slots"], ["qr", "QR codes"], ["timesheets", "Timesheets"], ["kpi", "KPI"], ["logs", "Logs"]],
-    supervisor: [["home", "Home"], ["today", "Site visits"], ["prepare", "Prepare roster"], ["jobs", "Jobs"], ["approvals", "Approvals"], ["messages", "Chat"], ["issues", "Site issues"], ["siteinfo", "Site info"], ["library", "Library"], ["board", "Roster board"], ["team", "My team"]],
-    technician: [["home", "Home"], ["today", "Today"], ["jobs", "My jobs"], ["emergency", "Emergency duty"], ["leave", "Leave"], ["messages", "Chat"], ["issues", "Site issues"], ["siteinfo", "Site info"], ["library", "Library"], ["mysheet", "My timesheet"], ["mykpi", "My KPI"], ["board", "Roster board"]]
+    engineer: [["home", "Home"], ["overview", "Overview"], ["approvals", "Approvals"], ["prepare", "Prepare roster"], ["jobs", "Jobs"], ["messages", "Chat"], ["issues", "Site issues"], ["meter", "Meter reading"], ["siteinfo", "Site info"], ["library", "Library"], ["board", "Roster board"], ["team", "Team"], ["sites", "Sites & slots"], ["qr", "QR codes"], ["timesheets", "Timesheets"], ["kpi", "KPI"], ["logs", "Logs"]],
+    supervisor: [["home", "Home"], ["today", "Site visits"], ["prepare", "Prepare roster"], ["jobs", "Jobs"], ["approvals", "Approvals"], ["messages", "Chat"], ["issues", "Site issues"], ["meter", "Meter reading"], ["siteinfo", "Site info"], ["library", "Library"], ["board", "Roster board"], ["team", "My team"]],
+    technician: [["home", "Home"], ["today", "Today"], ["jobs", "My jobs"], ["emergency", "Emergency duty"], ["leave", "Leave"], ["messages", "Chat"], ["issues", "Site issues"], ["meter", "Meter reading"], ["siteinfo", "Site info"], ["library", "Library"], ["mysheet", "My timesheet"], ["mykpi", "My KPI"], ["board", "Roster board"]]
   };
   let tab = null;
   const ui = { homeEdit: false, libQ: "", libCat: "", libAdd: false, siteEdit: null, siteQ: "", issueFilter: "active", issueOpen: null, carSwap: false, chatOpen: null, chatMode: "group", chatTo: "", chatPick: false, chatOld: null, boardDate: null, prepDate: null, tsTech: null, tsMonth: null, kpiMonth: null, draft: null, engEdit: {}, emEdit: null, leaveDates: [], jobFilter: "active", openThread: null, qrSlot: "all" };
@@ -606,7 +614,8 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     emergency: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     leave: '<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M9 15h6"/>',
     mysheet: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
-    mykpi: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'
+    mykpi: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+    meter: '<path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/><circle cx="12" cy="15" r="1.5"/><path d="M4 19h16"/>'
   };
   const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || IC.overview}</svg>`;
   const STAR = (on) => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
@@ -917,6 +926,8 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
           <td>${(S.pushUsers || {})[t.id] ? '<span class="pill green">🔔 On</span>' : '<span class="pill red">Off</span>'}</td>
           <td><span class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn sm" data-act="devReset" data-id="${t.id}">Reset phone</button>${t.role !== "engineer" ? `<button class="btn sm danger" data-act="deactivate" data-id="${t.id}">Remove</button>` : ""}</span></td></tr>`).join("")}
         </tbody></table></div>
+        ${(S.removedUsers || []).length ? `<div class="note"><b>Removed people</b> <span class="small muted">Their duties, timesheets and history are kept. Restore brings them back with all their data.</span>
+          ${S.removedUsers.map((u) => `<div class="row between" style="margin-top:6px"><span>${esc(u.name)} <span class="small muted">${u.role === "supervisor" ? "Supervisor" : "Technician"} · ${esc(u.mobile || "")}</span></span><button class="btn sm go" data-act="restoreUser" data-id="${u.id}">Restore</button></div>`).join("")}</div>` : ""}
         <form class="form-inline" id="fUser"><label class="field"><span>New person</span><input id="nuName" required placeholder="Full name"></label>
           <label class="field"><span>Role</span><select id="nuRole"><option value="technician">Technician</option><option value="supervisor">Supervisor</option></select></label>
           <label class="field"><span>Mobile</span><input id="nuMob" required placeholder="05X XXX XXXX" inputmode="tel"></label>
@@ -1061,6 +1072,101 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
   function contactsOf(x) { const l = Array.isArray(x.contacts) ? x.contacts : []; return l.length ? l : (x.contactName || x.contactPhone ? [{ id: "", name: x.contactName, designation: "", phone: x.contactPhone, note: x.contactNote, by: x.infoBy, at: x.infoAt }] : []); }
   const telHref = (p) => "tel:" + String(p || "").replace(/[^+\d]/g, "");
   function siteGroupOf(id) { const s = S.slots.find((q) => q.shift !== "Night" && q.sites.includes(id)); return s ? (s.tag || s.name) : "Other"; }
+  /* ================= Daily meter reading (PRMS Live) ================= */
+  const M = () => (S && S.meter) || { meters: [], meterGroups: [], meterReads: [], meterDays: [], roamsLatest: [], roamsStatus: {} };
+  const fmtI = (n) => n === null || n === undefined || n === "" ? "" : Math.round(Number(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const mLabel = (m) => String(m.label || "").replace(/\s*:\s*$/, "");
+  function meterRead(d, id) { return M().meterReads.find((x) => x.date === d && x.meter === id); }
+  function meterDays() { const s = new Set(M().meterDays.map((x) => x.date)); s.add(TODAY()); return [...s].sort().reverse(); }
+  function waText(d, g) {
+    const ms = M().meters.filter((m) => m.active !== false && m.group === g.id);
+    const lines = [g.title, ""];
+    ms.forEach((m, i) => {
+      const r = meterRead(d, m.id) || {}; const bar = m.unit && m.unit !== "Sm3";
+      const v = r.reading === null || r.reading === undefined || r.reading === "" ? "" : bar ? r.reading + " " + m.unit : fmtI(r.reading);
+      const cons = r.status === "OFF" || bar || r.cons === null || r.cons === undefined || r.cons === "" || Number(r.cons) <= 0 ? "-" : fmtI(r.cons);
+      lines.push(`${mLabel(m)}: ${v}`, `Consumption: ${cons}`, `Status: ${r.status || "ON"}`);
+      if (i < ms.length - 1) lines.push("");
+    });
+    return lines.join("\n");
+  }
+  function meterView() {
+    const mm = M(); const days = meterDays(); const d = days.includes(ui.meterDate) ? ui.meterDate : days[0];
+    const day = mm.meterDays.find((x) => x.date === d); const conf = day && day.status === "confirmed";
+    const st = mm.roamsStatus || {}; const eng = me().role === "engineer";
+    const reads = mm.meters.filter((m) => m.active !== false).map((m) => ({ m, r: meterRead(d, m.id) }));
+    const flagged = reads.filter((x) => x.r && (x.r.flags || []).length);
+    const missing = reads.filter((x) => !x.r || x.r.reading === null || x.r.reading === "");
+    const live = {}; (mm.roamsLatest || []).forEach((r) => { live[r.key] = r; });
+    const offNow = d === TODAY() ? mm.meters.filter((m) => m.active !== false && !m.manual && m.roams && (!live[m.roams] || live[m.roams].offline)) : [];
+    const editRow = (m, r, why) => `<form class="meterEdit card-sub" data-meter="${m.id}" data-date="${d}">
+        <div class="row between"><b>${esc(mLabel(m))}</b>${m.manual ? '<span class="pill">Manual site</span>' : ""}</div>
+        ${why ? `<ul class="flags">${why.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}
+        <div class="form-inline">
+          <label class="field"><span>Reading${m.unit && m.unit !== "Sm3" ? " (" + esc(m.unit) + ")" : " (Sm³)"}</span><input name="reading" inputmode="decimal" value="${r && r.reading !== null && r.reading !== undefined ? esc(String(r.reading)) : ""}" placeholder="${m.manual ? "Enter reading" : ""}"></label>
+          <label class="field"><span>Status</span><select name="status"><option ${!r || r.status !== "OFF" ? "selected" : ""}>ON</option><option ${r && r.status === "OFF" ? "selected" : ""}>OFF</option></select></label>
+          <label class="field full"><span>Note${why && why.length ? " (reason – needed if the value stays as it is)" : ""}</span><input name="note" value="${esc((r && r.note) || "")}" placeholder="e.g. checked on site / meter replaced"></label>
+        </div>
+        <div class="row">${why && why.length && r && r.reading !== null && r.reading !== "" ? `<button type="button" class="btn" data-act="meterOk" data-id="${m.id}" data-date="${d}">Value is correct</button>` : ""}<button class="btn primary">Save</button>${ui.meterOpen === m.id ? `<button type="button" class="btn" data-act="meterClose">Cancel</button>` : ""}</div>
+      </form>`;
+    const statusLine = st.ok === false ? `<p class="bad">⚠ ${esc(st.error || "PRMS Live data not available.")}</p>`
+      : st.at ? `<p class="small muted">Last PRMS Live data: ${esc(String(st.at).replace("T", " ").slice(0, 16))}${st.updated ? " · portal time " + esc(String(st.updated).replace("T", " ").slice(0, 16)) : ""} · ${st.count || 0} sites</p>`
+      : `<p class="small muted">No PRMS Live file received yet. Readings can still be entered by hand.</p>`;
+    const head = `<section class="card"><div class="row between"><h2>Daily meter reading</h2>
+        <label class="field"><span>Date</span><select id="meterDate">${days.map((x) => `<option value="${x}" ${x === d ? "selected" : ""}>${fmtD(x)}${x === TODAY() ? " (today)" : ""}</option>`).join("")}</select></label></div>
+      <div class="row">${!day ? '<span class="pill amber">Not prepared yet</span>' : conf ? `<span class="pill green">Confirmed${day.confirmedBy ? " by " + esc(nm(day.confirmedBy)) : ""}</span>` : '<span class="pill blue">Draft – check and confirm</span>'}
+        <span class="small muted">Reading time ${esc(mm.meterCutoff || "08:00")}</span></div>
+      ${statusLine}
+      ${(() => { if (!day || !day.snapAt) return ""; const hm = String(day.snapAt).slice(11, 16), co = mm.meterCutoff || "08:00"; const diff = Math.abs((+hm.slice(0, 2) * 60 + +hm.slice(3)) - (+co.slice(0, 2) * 60 + +co.slice(3))); return diff > 60 ? `<p class="bad">⚠ These PRMS Live readings were taken at ${esc(hm)}, not at the reading time ${esc(co)}. Consumption includes the extra hours – use "Refresh from PRMS Live" near ${esc(co)} or correct the readings.</p>` : `<p class="small muted">Readings taken at ${esc(hm)}.</p>`; })()}
+      <div class="row"><button class="btn" data-act="meterLive">Live PRMS values</button>${d === TODAY() && !conf ? `<button class="btn primary" data-act="meterRefresh">${day ? "Refresh from PRMS Live" : "Prepare from PRMS Live"}</button>` : ""}
+        ${day && !conf ? `<button class="btn go" data-act="meterConfirm" ${flagged.length ? "disabled" : ""}>Confirm readings</button>` : ""}${conf && eng ? `<button class="btn" data-act="meterReopen">Reopen</button>` : ""}</div>
+      ${day && !conf && flagged.length ? `<p class="small muted">Check the ${flagged.length} item(s) below first. Then confirm and copy the messages.</p>` : ""}</section>`;
+    const offCard = offNow.length ? `<section class="card warn"><h2>Offline in PRMS Live now (${offNow.length})</h2>
+      ${offNow.map((m) => `<div class="row between"><span><b>${esc(mLabel(m))}</b> <span class="small muted">${esc(m.roams)}</span></span><span class="pill red">${esc(live[m.roams] ? live[m.roams].trip || "No Data" : "Not in PRMS Live")}</span></div>`).join("")}
+      <p class="small muted">The technician on duty for each site was notified. Check the site and the gateway.</p></section>` : "";
+    const checks = day && !conf ? `<section class="card ${flagged.length ? "warn" : ""}"><h2>${flagged.length ? "Check before posting (" + flagged.length + ")" : "Checks"}</h2>
+      ${flagged.length ? flagged.map((x) => editRow(x.m, x.r, x.r.flags)).join("") : '<p class="ok">✓ No issues found. Review the values below, then confirm.</p>'}</section>` : "";
+    const tables = mm.meterGroups.map((g) => {
+      const rows = reads.filter((x) => x.m.group === g.id);
+      return `<section class="card"><h2>${esc(g.title)}</h2><div class="tablewrap"><table><thead><tr><th>Site</th><th class="num">Reading</th><th class="num">Consumption</th><th>Status</th><th></th></tr></thead><tbody>
+        ${rows.map(({ m, r }) => ui.meterOpen === m.id ? `<tr><td colspan="5">${editRow(m, r, r && (r.flags || []).length ? r.flags : null)}</td></tr>` : `<tr class="${r && (r.flags || []).length ? "sel" : ""}">
+          <td><b>${esc(mLabel(m))}</b>${m.manual ? ' <span class="pill">Manual</span>' : ""}${r && r.note ? `<br><span class="small muted">${esc(r.note)}${r.by ? " – " + esc(nm(r.by)) : ""}</span>` : ""}</td>
+          <td class="num mono">${r && r.reading !== null && r.reading !== "" ? (m.unit && m.unit !== "Sm3" ? esc(String(r.reading)) + " " + esc(m.unit) : fmtI(r.reading)) : '<span class="muted">—</span>'}</td>
+          <td class="num mono">${r && r.cons !== null && r.cons !== "" && r.cons !== undefined ? (Number(r.cons) < 0 ? `<span class="bad">${fmtI(r.cons)}</span>` : fmtI(r.cons)) : "-"}</td>
+          <td>${r ? `<span class="pill ${r.status === "OFF" ? "" : "green"}">${esc(r.status || "ON")}</span>` : ""}${r && (r.flags || []).length ? ' <span class="pill amber">Check</span>' : ""}</td>
+          <td>${!conf || eng ? `<button class="btn sm" data-act="meterOpen" data-id="${m.id}">Edit</button>` : ""}</td></tr>`).join("")}
+        </tbody></table></div></section>`;
+    }).join("");
+    const wa = day ? `<section class="card">${conf ? "<h2>WhatsApp messages</h2>" : '<details><summary><b>WhatsApp messages</b> <span class="small muted">preview – confirm the readings first, then copy</span></summary>'}
+      ${mm.meterGroups.map((g) => { const tx = waText(d, g); return `<div class="wa"><div class="row between"><b>${esc(g.title)}</b><span class="row"><button class="btn sm" data-act="waCopy" data-g="${g.id}" ${conf ? "" : "disabled"}>Copy</button><a class="btn sm go ${conf ? "" : "disabled"}" ${conf ? `href="https://wa.me/?text=${encodeURIComponent(tx)}" target="_blank" rel="noopener"` : ""}>WhatsApp</a></span></div><pre class="wa-text">${esc(tx)}</pre></div>`; }).join("")}${conf ? "" : "</details>"}</section>` : "";
+    const cfg = eng ? `<section class="card"><details ${ui.meterCfg ? "open" : ""} id="meterCfg"><summary><b>Meter settings</b> <span class="small muted">sites, groups, PRMS Live link, reading time</span></summary>
+      <form class="form-inline" id="fMeterTime"><label class="field"><span>Reading time (cut-off)</span><input name="cutoff" value="${esc(mm.meterCutoff || "08:00")}" placeholder="08:00" style="width:90px"></label>
+        <label class="field"><span>Google Drive folder</span><input name="folder" value="${esc(mm.roamsFolder || "ROAMS")}" style="width:140px"></label><button class="btn">Save</button></form>
+      <div class="tablewrap"><table><thead><tr><th>#</th><th>Name in WhatsApp</th><th>Group</th><th>PRMS Live site</th><th>Unit</th><th>App site (alerts)</th><th>Active</th></tr></thead><tbody>
+      ${mm.meters.map((m) => `<tr data-mcfg="${m.id}"><td><input data-mf="order" value="${m.order || ""}" style="width:48px"></td><td><input data-mf="label" value="${esc(m.label)}" style="width:150px"></td>
+        <td><select data-mf="group">${mm.meterGroups.map((g) => `<option value="${g.id}" ${g.id === m.group ? "selected" : ""}>${esc(g.title.replace("DAILY METER READING", "").replace(/^\s*-?\s*/, ""))}</option>`).join("")}</select></td>
+        <td><select data-mf="roams"><option value="">Manual (not in PRMS Live)</option>${[...new Set([...(mm.roamsLatest || []).map((r) => r.key), m.roams].filter(Boolean))].sort().map((k) => `<option ${k === m.roams ? "selected" : ""}>${esc(k)}</option>`).join("")}</select></td>
+        <td><select data-mf="unit"><option value="" ${!m.unit ? "selected" : ""}>Sm³</option><option value="bar" ${m.unit === "bar" ? "selected" : ""}>bar</option></select></td>
+        <td><select data-mf="site"><option value="">—</option>${S.sites.map((s) => `<option value="${s.id}" ${s.id === m.site ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></td>
+        <td><input type="checkbox" data-mf="active" ${m.active !== false ? "checked" : ""}></td></tr>`).join("")}
+      </tbody></table></div>
+      <form class="form-inline" id="fMeterAdd"><label class="field"><span>Add site (name as in WhatsApp)</span><input name="label" required placeholder="e.g. NEW SITE:"></label>
+        <label class="field"><span>Group</span><select name="group">${mm.meterGroups.map((g) => `<option value="${g.id}">${esc(g.title)}</option>`).join("")}</select></label><button class="btn primary">Add</button></form>
+      <p class="small muted">Changes save immediately. A site with no PRMS Live link is entered by hand each day.</p></details></section>` : "";
+    const todayConf = (mm.meterDays.find((x) => x.date === TODAY()) || {}).status === "confirmed";
+    const lastRead = (id) => { const l = mm.meterReads.filter((x) => x.meter === id && x.reading !== null && x.reading !== "" && (x.date < TODAY() || (todayConf && x.date === TODAY()))).sort((a, b) => (a.date < b.date ? -1 : 1)); return l[l.length - 1]; };
+    const liveCard = ui.meterLive ? `<section class="card"><div class="row between"><h2>Live PRMS values</h2><button class="btn sm" data-act="meterLiveClose">Close</button></div>
+      <p class="small muted">Latest file ${esc(String(st.at || "-").replace("T", " ").slice(0, 16))}. "Since last reading" = live value minus the last saved reading. Nothing is saved from here.</p>
+      ${mm.meterGroups.map((g) => `<h3 class="small">${esc(g.title)}</h3><div class="tablewrap"><table><thead><tr><th>Site</th><th class="num">Live reading</th><th class="num">Since last reading</th><th class="num">Flow Sm³/h</th><th>Trip</th></tr></thead><tbody>
+        ${mm.meters.filter((m) => m.active !== false && m.group === g.id).map((m) => { const lv = m.roams ? live[m.roams] : null; const lr = lastRead(m.id); const since = lv && lv.reading !== "" && lv.reading !== null && lr && (!m.unit || m.unit === "Sm3") ? Number(lv.reading) - Number(lr.reading) : null;
+          return `<tr class="${lv && lv.offline ? "sel" : ""}"><td><b>${esc(mLabel(m))}</b>${m.manual ? ' <span class="pill">Manual</span>' : ""}${lr ? `<br><span class="small muted">last ${fmtD(lr.date)}: ${fmtI(lr.reading)}</span>` : ""}</td>
+            <td class="num mono">${lv && lv.reading !== "" && lv.reading !== null ? fmtI(lv.reading) : m.manual ? "—" : '<span class="bad">no data</span>'}</td>
+            <td class="num mono">${since === null ? "-" : since < 0 ? `<span class="bad">${fmtI(since)}</span>` : fmtI(since)}</td>
+            <td class="num mono">${lv && lv.flow !== "" && lv.flow !== null ? Number(lv.flow).toFixed(1) : "-"}</td>
+            <td>${lv ? `<span class="pill ${lv.offline ? "red" : "green"}">${esc(lv.offline ? lv.trip || "No Data" : lv.trip || "Normal")}</span>` : m.manual ? "" : '<span class="pill red">Missing</span>'}</td></tr>`; }).join("")}
+      </tbody></table></div>`).join("")}</section>` : "";
+    return `<div class="stack">${head}${liveCard}${offCard}${checks}${tables}${wa}${cfg}</div>`;
+  }
   function siteInfoView() {
     const q = (ui.siteQ || "").toLowerCase(); const isEng = me().role === "engineer";
     const list = S.sites; const sq = (x) => (x.name + " " + x.area + " " + siteGroupOf(x.id) + " " + contactsOf(x).map((c) => c.name + " " + c.designation).join(" ")).toLowerCase();
@@ -1768,9 +1874,9 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     $("#whoBox").innerHTML = `${esc(u.name)}<span>${roleLabel}</span>`;
     $("#syncInfo").textContent = lastSync ? "Updated " + nowHM() : "Updating…";
     const views = {
-      engineer: { home: homeView, library: libraryView, issues: issuesView, siteinfo: siteInfoView, overview: engOverview, approvals: engApprovals, prepare: engPrepare, jobs: jobsAdmin, messages: messagesView, board: boardView, team: engTeam, sites: engSites, qr: engQr, timesheets: engTimesheets, kpi: engKpi, logs: engLogs },
-      supervisor: { home: homeView, library: libraryView, issues: issuesView, siteinfo: siteInfoView, today: techToday, prepare: supPrepare, jobs: jobsAdmin, approvals: supApprovals, messages: messagesView, board: boardView, team: () => `<div class="stack"><section class="card"><h2>My team</h2>${teamTable(techs(viewer))}</section><section class="card"><div class="row between"><h2>KPI · ${perLabel(ui.kpiMonth || "all")}</h2><label class="field"><span>Period</span><select id="kpiMonth">${periodOptions(ui.kpiMonth || "all")}</select></label></div>${supKpiHTML([u], ui.kpiMonth || "all", false)}<h3>My technicians</h3>${kpiTableHTML(techs(viewer), ui.kpiMonth || "all")}</section></div>` },
-      technician: { home: homeView, library: libraryView, issues: issuesView, siteinfo: siteInfoView, today: techToday, jobs: techJobs, messages: messagesView, emergency: techEmergency, leave: techLeave, mysheet: techSheet, mykpi: techKpi, board: boardView }
+      engineer: { meter: meterView, home: homeView, library: libraryView, issues: issuesView, siteinfo: siteInfoView, overview: engOverview, approvals: engApprovals, prepare: engPrepare, jobs: jobsAdmin, messages: messagesView, board: boardView, team: engTeam, sites: engSites, qr: engQr, timesheets: engTimesheets, kpi: engKpi, logs: engLogs },
+      supervisor: { meter: meterView, home: homeView, library: libraryView, issues: issuesView, siteinfo: siteInfoView, today: techToday, prepare: supPrepare, jobs: jobsAdmin, approvals: supApprovals, messages: messagesView, board: boardView, team: () => `<div class="stack"><section class="card"><h2>My team</h2>${teamTable(techs(viewer))}</section><section class="card"><div class="row between"><h2>KPI · ${perLabel(ui.kpiMonth || "all")}</h2><label class="field"><span>Period</span><select id="kpiMonth">${periodOptions(ui.kpiMonth || "all")}</select></label></div>${supKpiHTML([u], ui.kpiMonth || "all", false)}<h3>My technicians</h3>${kpiTableHTML(techs(viewer), ui.kpiMonth || "all")}</section></div>` },
+      technician: { meter: meterView, home: homeView, library: libraryView, issues: issuesView, siteinfo: siteInfoView, today: techToday, jobs: techJobs, messages: messagesView, emergency: techEmergency, leave: techLeave, mysheet: techSheet, mykpi: techKpi, board: boardView }
     }[u.role];
     const focus = document.activeElement && document.activeElement.id;
     const keep = $("#chatTxt") ? $("#chatTxt").value : "";
@@ -1782,6 +1888,9 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
 
   /* ================= events ================= */
   document.addEventListener("change", (e) => {
+    if (e.target.id === "meterDate") { ui.meterDate = e.target.value; ui.meterOpen = null; render(); return; }
+    const mrow = e.target.closest && e.target.closest("[data-mcfg]");
+    if (mrow && e.target.dataset.mf) { ui.meterCfg = true; const k = e.target.dataset.mf; api("meterConfig", { id: mrow.dataset.mcfg, [k]: k === "active" ? e.target.checked : e.target.value }); return; }
     const t = e.target;
     if (t.id === "boardDate") { ui.boardDate = t.value || TODAY(); render(); return; }
     if (t.id === "prepDate") { ui.prepDate = t.value; ui.draft = null; render(); return; }
@@ -1841,6 +1950,24 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
       case "logout": $("#dAcct").close(); await api("logout", {}, { silent: true }); logoutLocal(""); return;
       case "saveDraft": { const r = await api("saveRoster", { roster: ui.draft, submit: false }); if (r && r.ok) ui.draft = null; render(); return; }
       case "submitRoster": { if (validate(ui.draft).length) return; const r = await api("saveRoster", { roster: ui.draft, submit: true }); if (r && r.ok) ui.draft = null; render(); return; }
+      case "meterOpen": ui.meterOpen = id; render(); return;
+      case "meterClose": ui.meterOpen = null; render(); return;
+      case "meterLive": ui.meterLive = true; await api("roamsNow", {}); render(); return;
+      case "meterLiveClose": ui.meterLive = false; render(); return;
+      case "meterRefresh": await api("meterRefresh", { date: TODAY() }); return;
+      case "meterConfirm": { const d = $("#meterDate").value; await api("meterConfirm", { date: d }); return; }
+      case "meterReopen": { if (!arm()) return; await api("meterReopen", { date: $("#meterDate").value }); return; }
+      case "meterOk": { const f = b.closest("form"); await api("meterEdit", { date: b.dataset.date, meter: id, check: true, note: f.elements.note.value.trim() || "Checked – value OK" }); return; }
+      case "waCopy": {
+        const g = M().meterGroups.find((x) => x.id === b.dataset.g); const tx = waText($("#meterDate").value, g);
+        const pre = b.closest(".wa") && b.closest(".wa").querySelector("pre.wa-text");
+        const selectPre = () => { if (!pre) return; const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+        let ok = false;
+        try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(tx); ok = true; } } catch (e) {}
+        if (!ok) { try { const ta = document.createElement("textarea"); ta.value = tx; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (x) {} }
+        if (ok) toast("Copied. Paste it in the WhatsApp group.");
+        else { selectPre(); toast("The text is selected – press Ctrl+C (phone: long-press → Copy).", true); }
+        return; }
       case "supDel": { const r = await api("removeSupport", { sup: b.dataset.sup, tech: id }); render(); return; }
       case "recall": { const r = await api("recallRoster", { key: ui.draft.key }); if (r && r.ok) ui.draft = null; render(); return; }
       case "engPublish": { const r = ui.draft; if (!r || validate(r).length) return; const res = await api("approveRoster", { roster: { key: r.date + "|" + r.sup, date: r.date, sup: r.sup, assign: r.assign, monitoring: r.monitoring, off: r.off, support: r.support || {} } }); if (res && res.ok) ui.draft = null; render(); return; }
@@ -1851,6 +1978,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
       case "devNo": api("device", { id, ok: false }); return;
       case "devReset": if (!arm()) return; api("deviceReset", { id }); return;
       case "deactivate": if (!arm()) return; api("userUpdate", { id, field: "active", value: false }); return;
+      case "restoreUser": api("userUpdate", { id, field: "active", value: true }); return;
       case "setPin": { const v = (document.querySelector(`[data-pinfor="${id}"]`)?.value || "").trim(); if (!/^\d{4}$/.test(v)) { toast("PIN must be 4 digits", true); return; } api("setPin", { id, pin: v }); return; }
       case "hereGps": { try { busy(true); const c = await getPosition(); busy(false); api("siteUpdate", { id, field: "latlng", lat: c.latitude, lng: c.longitude }); toast("Accuracy about " + Math.round(c.accuracy) + " m"); } catch (err) { busy(false); toast(err.message, true); } return; }
       case "print": drawQrs(); setTimeout(() => window.print(), 300); return;
@@ -1906,6 +2034,9 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
   });
   document.addEventListener("submit", async (e) => {
     const f = e.target; if (f.id === "fLogin") return;
+    if (f.classList.contains("meterEdit")) { e.preventDefault(); const r = await api("meterEdit", { date: f.dataset.date, meter: f.dataset.meter, reading: f.elements.reading.value, status: f.elements.status.value, note: f.elements.note.value.trim() }); if (r && r.ok) { ui.meterOpen = null; render(); } return; }
+    if (f.id === "fMeterTime") { e.preventDefault(); await api("meterConfig", { cutoff: f.elements.cutoff.value.trim() }); await api("meterConfig", { folder: f.elements.folder.value.trim() }); return; }
+    if (f.id === "fMeterAdd") { e.preventDefault(); ui.meterCfg = true; await api("meterConfig", { label: f.elements.label.value.trim(), group: f.elements.group.value }); return; }
     if (f.classList.contains("supadd")) { e.preventDefault(); const r = await api("addSupport", { sup: f.dataset.sup, slot: f.elements.slot.value, tech: f.elements.tech.value }); render(); return; }
     e.preventDefault();
     if (f.id === "fStart") {
