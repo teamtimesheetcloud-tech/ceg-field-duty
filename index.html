@@ -140,6 +140,8 @@ td.num, th.num { text-align: right; font-family: var(--f-mono); font-variant-num
 tr.off td { color: var(--muted); }
 tr.sel td { background: var(--blue-soft); }
 .card.warn { border-left: 4px solid #E8A33D; }
+.qrow { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; } .qrow textarea { flex: 1; font: inherit; font-size: .9rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+pre.gasrep { max-height: none; margin: 0; } .grid2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; } @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } } tr.rowalert td { background: rgba(198, 40, 40, .08); }
 .gup { color: #2E7D32; font-weight: 600; white-space: nowrap; } .gdn { color: #C62828; font-weight: 600; white-space: nowrap; }
 .gtile { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; } .gtile b { display: block; font-size: 1.15rem; }
 ul.insights { margin: 10px 0 4px; padding-left: 18px; line-height: 1.55; }
@@ -414,7 +416,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     } catch (e) { if (!opt.quietError) toast(e.message || "Could not reach the server.", true); return { ok: false, error: e.message || "Could not reach the server." }; }
     finally { bg ? bgBusy(false) : busy(false); }
   }
-  const NEED_SERVER = "2026-12-16b";
+  const NEED_SERVER = "2026-12-17b";
   const SUPPORT_MAX = 1; // support technicians per post (same as server)
   const serverOld = () => S && (!S.serverVersion || S.serverVersion < NEED_SERVER);
   const QR = () => S && S.visitMode === "qr"; // false = simple "Visited" tap (no QR yet)
@@ -1213,6 +1215,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     const pm = addDays(mon + "-01", -1).slice(0, 7);
     const mtdDates = all.filter((x) => x.slice(0, 7) === mon && x <= d), pmDates = all.filter((x) => x.slice(0, 7) === pm && +x.slice(8) <= dayN);
     const rows = custs.map((c) => {
+      const avg30 = mean(w30.map((x) => val(c, x)));
       const today = val(c, d), avg7 = mean(w7.map((x) => val(c, x))), usual = sameWd.length >= 2 ? mean(sameWd.map((x) => val(c, x))) : avg7;
       const last30 = w30.map((x) => [x, val(c, x)]); const run = last30.filter((x) => x[1] > 0);
       const peak = last30.reduce((m, x) => (x[1] > m[1] ? x : m), ["", 0]); const low = run.reduce((m, x) => (x[1] < m[1] ? x : m), ["", Infinity]);
@@ -1225,8 +1228,8 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
       else if (usual >= 300 && today < usual * 0.6) flags.push(["amber", "Low"]);
       else if (usual >= 300 && today > usual * 1.4) flags.push(["blue", "High"]);
       if (today > 0 && peak[1] > 0 && today >= peak[1]) flags.push(["green", "30-day peak"]);
-      if (k.mgo && proj < k.mgo) flags.push(["red", "Below MGO pace"]);
-      return { c, short: k.short || "", today, avg7, usual, dUsual: pct(today, usual), sameWk: val(c, back(7)), peak, low: low[1] === Infinity ? ["", 0] : low, zeroDays, pctPeak: peak[1] ? Math.round((today / peak[1]) * 100) : null, mtd, pmtd, proj, mgo: k.mgo || 0, mcq: k.mcq || 0, cap: k.cap || 0, flags };
+      const zeroSame = sameWd.filter((x) => val(c, x) <= 0).length;
+      return { c, short: k.short || "", today, avg7, avg30, usual, zeroSame, dUsual: pct(today, usual), sameWk: val(c, back(7)), peak, low: low[1] === Infinity ? ["", 0] : low, zeroDays, pctPeak: peak[1] ? Math.round((today / peak[1]) * 100) : null, mtd, pmtd, proj, mgo: k.mgo || 0, mcq: k.mcq || 0, cap: k.cap || 0, flags };
     });
     const T = { today: tot(d), prev: tot(back(1)), wk: tot(back(7)), usual: sameWd.length >= 2 ? mean(sameWd.map(tot)) : mean(w7.map(tot)), avg30: mean(w30.map(tot)),
       mtd: rows.reduce((s, r) => s + r.mtd, 0), pmtd: rows.reduce((s, r) => s + r.pmtd, 0), proj: rows.reduce((s, r) => s + r.proj, 0), mgo: rows.reduce((s, r) => s + r.mgo, 0), mcq: rows.reduce((s, r) => s + r.mcq, 0), days: mtdDates.length, dim, pm };
@@ -1238,59 +1241,120 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     if (!ui.gas) { gasLoad(); return `<section class="card"><h2>Consumption report</h2><p class="muted">Loading…</p></section>`; }
     const g = ui.gas; const dates = [...new Set(g.rows.map((r) => r[0]))].sort();
     if (!dates.length) return `<section class="card"><h2>Consumption report</h2><p>No data yet.</p></section>`;
-    const full = dates.filter((x) => x < TODAY());
+    const srcOf = (x) => (g.src || {})[x] || "portal";
+    const full = dates.filter((x) => x < TODAY() || srcOf(x) === "meter");
     const d = dates.includes(ui.gasDate) ? ui.gasDate : (full[full.length - 1] || dates[dates.length - 1]);
-    const R = gasCalc(g, d); const T = R.T; const partial = d >= TODAY();
-    const wdName = (n) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][n];
+    const R = gasCalc(g, d); const T = R.T; const partial = d >= TODAY() && srcOf(d) !== "meter";
+    const G = gasSummary(R, d); ui.gasCur = { R, d, G };
+    const wdLong = parse(d).toLocaleDateString("en-GB", { weekday: "long" });
     const tile = (lbl, v, sub) => `<div class="gtile"><span class="label">${lbl}</span><b class="mono">${v}</b>${sub ? `<span class="small">${sub}</span>` : ""}</div>`;
-    // insights
-    const ins = [];
-    const stopped = R.rows.filter((r) => r.flags.some((f) => f[1] === "Stopped"));
-    const lows = R.rows.filter((r) => r.flags.some((f) => f[1] === "Low")).sort((a, b) => a.dUsual - b.dUsual);
-    const highs = R.rows.filter((r) => r.flags.some((f) => f[1] === "High")).sort((a, b) => b.dUsual - a.dUsual);
-    const mgoRisk = R.rows.filter((r) => r.flags.some((f) => f[1] === "Below MGO pace")).sort((a, b) => a.proj / a.mgo - b.proj / b.mgo);
-    const pu = pct(T.today, T.usual);
-    ins.push(`Total <b>${fmtI(T.today)} Sm³</b> on ${fmtD(d)} (${wdName(parse(d).getDay())}) – ${pu === null ? "" : (pu >= 0 ? pu + "% above" : -pu + "% below")} the usual ${wdName(parse(d).getDay())} (${fmtI(T.usual)}).`);
-    if (stopped.length) ins.push(`<b>No consumption:</b> ${stopped.map((r) => esc(r.c)).join(", ")}.`);
-    if (lows.length) ins.push(`<b>Much lower than usual:</b> ${lows.slice(0, 6).map((r) => `${esc(r.c)} (${r.dUsual}%)`).join(", ")}.`);
-    if (highs.length) ins.push(`<b>Much higher than usual:</b> ${highs.slice(0, 6).map((r) => `${esc(r.c)} (+${r.dUsual}%)`).join(", ")}.`);
-    if (mgoRisk.length) ins.push(`<b>Heading below monthly MGO:</b> ${mgoRisk.slice(0, 8).map((r) => `${esc(r.c)} (${Math.round((r.proj / r.mgo) * 100)}%)`).join(", ")}.`);
-    const sun = R.wdAvg[0], wk = [1, 2, 3, 4, 5, 6].map((w) => R.wdAvg[w]).filter(Boolean);
-    if (sun && wk.length) ins.push(`Pattern: Sundays average ${fmtI(sun)} Sm³, about ${Math.round((1 - sun / (wk.reduce((a, b) => a + b, 0) / wk.length)) * 100)}% below other days.`);
-    // chart: daily totals
+    const report = gasReportText(R, d, G);
+    // questions
+    const qs = gasQuestions(G, d); ui.gasQ = ui.gasQ || {};
+    const qKey = (i) => d + "|" + i;
+    const qHTML = qs.length ? qs.map((q, i) => `<label class="qrow"><input type="checkbox" data-gasq="${i}" ${ui.gasQ[qKey(i)] !== false ? "checked" : ""}><textarea data-gasqt="${i}" rows="2">${esc((ui.gasQt || {})[qKey(i)] ?? q)}</textarea></label>`).join("") : '<p class="small muted">No questions suggested for this day.</p>';
+    // chart
     const cd = R.all.filter((x) => x <= d).slice(-45); const mx = Math.max(...cd.map(R.tot), 1);
     const sel = ui.gasCust; const cdv = (x) => (sel ? (g.rows.find((r) => r[0] === x && r[1] === sel) || [0, 0, 0])[2] : R.tot(x)); const mxs = Math.max(...cd.map(cdv), 1);
     const bw = 100 / Math.max(cd.length, 1);
-    const chart = `<svg viewBox="0 0 100 42" preserveAspectRatio="none" style="width:100%;height:180px;display:block" role="img" aria-label="Daily consumption">
+    const chart = `<svg viewBox="0 0 100 42" preserveAspectRatio="none" style="width:100%;height:170px;display:block" role="img" aria-label="Daily consumption">
       ${cd.map((x, i) => { const v = cdv(x), h = (v / (sel ? mxs : mx)) * 38; const sunday = parse(x).getDay() === 0; return `<rect x="${(i * bw + bw * 0.12).toFixed(2)}" y="${(40 - h).toFixed(2)}" width="${(bw * 0.76).toFixed(2)}" height="${h.toFixed(2)}" fill="${x === d ? "#69BD45" : sunday ? "#9DB7D3" : "#115FA0"}"><title>${fmtD(x)}: ${fmtI(v)} Sm³</title></rect>`; }).join("")}
       <line x1="0" x2="100" y1="40" y2="40" stroke="#888" stroke-width="0.2"/></svg>
       <div class="row between small muted"><span>${fmtD(cd[0])}</span><span>${sel ? esc(sel) : "All customers"} · peak ${fmtI(sel ? mxs : mx)} Sm³ · light bars = Sundays</span><span>${fmtD(cd[cd.length - 1])}</span></div>`;
-    const idle = R.rows.filter((r) => !r.today && !r.peak[1]);
-    const sortKey = ui.gasSort || "today"; const rows = R.rows.filter((r) => r.today || r.peak[1]).sort((a, b) => sortKey === "name" ? a.c.localeCompare(b.c) : sortKey === "delta" ? (a.dUsual ?? 999) - (b.dUsual ?? 999) : b[sortKey] - a[sortKey]);
+    const sortKey = ui.gasSort || "today";
+    const rows = R.rows.filter((r) => r.today || r.peak[1]).sort((a, b) => sortKey === "name" ? a.c.localeCompare(b.c) : sortKey === "delta" ? (a.dUsual ?? 999) - (b.dUsual ?? 999) : b[sortKey] - a[sortKey]);
     const th = (k, l, cls) => `<th class="${cls || ""}"><button class="linkbtn" data-act="gasSort" data-id="${k}">${l}${sortKey === k ? " ▾" : ""}</button></th>`;
+    const pu = pct(T.today, T.usual);
     return `<div class="stack">
       <section class="card"><div class="row between"><h2>Consumption report</h2>
-        <label class="field"><span>Day</span><select id="gasDate">${dates.slice().reverse().map((x) => `<option value="${x}" ${x === d ? "selected" : ""}>${fmtD(x)}${x >= TODAY() ? " (today – so far)" : ""}</option>`).join("")}</select></label></div>
+        <label class="field"><span>Day</span><select id="gasDate">${dates.slice().reverse().map((x) => `<option value="${x}" ${x === d ? "selected" : ""}>${fmtD(x)}${x >= TODAY() && srcOf(x) !== "meter" ? " (today – so far)" : ""}${srcOf(x) === "meter" ? " · meter reading" : ""}</option>`).join("")}</select></label></div>
         ${partial ? '<p class="bad">⚠ Today is not finished – values are only up to now.</p>' : ""}
-        <div class="kv">${tile("Day total", fmtI(T.today) + " Sm³", "vs previous day " + arrow(pct(T.today, T.prev)))}${tile("Same day last week", fmtI(T.wk), arrow(pct(T.today, T.wk)))}${tile("Usual " + wdName(parse(d).getDay()), fmtI(T.usual), arrow(pu))}${tile("30-day average", fmtI(T.avg30), arrow(pct(T.today, T.avg30)))}
-          ${tile("Month to date", fmtI(T.mtd), "vs same days of " + T.pm.slice(5) + "/" + T.pm.slice(0, 4) + " " + arrow(pct(T.mtd, T.pmtd)))}${tile("Projected month", fmtI(T.proj), T.mgo ? Math.round((T.proj / T.mgo) * 100) + "% of total MGO" : "")}${tile("30-day peak day", fmtI(R.peakDay[1]), fmtD(R.peakDay[0]))}</div>
-        <ul class="insights">${ins.map((x) => `<li>${x}</li>`).join("")}</ul>
-        <p class="small muted">Source: PRMS Live "Gas Sales Insights" daily consumption (midnight to midnight). Last update: ${(g.status || {}).at ? esc(String(g.status.at).replace("T", " ").slice(0, 16)) : "Nov–Dec 2026 portal figures"}.</p></section>
+        <div class="kv">${tile("Day total", fmtI(T.today) + " Sm³", "vs previous day " + arrow(pct(T.today, T.prev)))}${tile("Same day last week", fmtI(T.wk), arrow(pct(T.today, T.wk)))}${tile("Usual " + wdLong + " (avg of last 4)", fmtI(T.usual), arrow(pu))}${tile("30-day average", fmtI(T.avg30), arrow(pct(T.today, T.avg30)))}</div>
+        <p class="small muted">Source: ${srcOf(d) === "meter" ? "confirmed daily meter reading (08:00 to 08:00)" : "PRMS Live portal daily figures (midnight to midnight)"}.</p></section>
+      <section class="card"><div class="row between"><h2>Report</h2><button class="btn primary" data-act="gasCopy">Copy report</button></div>
+        <div class="grid2"><pre class="wa-text gasrep" id="gasRep">${esc(report)}</pre>
+        <div><h3 class="small">Add remarks (they go into the report)</h3>${(() => { const rem = gasRem(d); const items = [...G.major.map((r) => r.c), ...G.drop.map((x) => x.r.c), ...G.low40.map((x) => x.r.c), ...G.restarted].filter((c, i, a) => a.indexOf(c) === i);
+          return items.map((c) => `<label class="field"><span>${esc(gasDn(c))}${G.status[c] ? ` <span class="pill ${G.status[c][0]}">${G.status[c][1]}</span>` : ""}</span><input data-gasrem="${esc(c)}" value="${esc(rem[c] || "")}" placeholder="e.g. 12 hrs shift / low production"></label>`).join("")
+            + `<label class="field"><span>OFF sites remark</span><input data-gasrem="__off" value="${esc(rem.__off || "")}" placeholder="optional"></label>`
+            + `<label class="field"><span>Other notes (one per line)</span><textarea data-gasrem="__notes" rows="4" placeholder="ExPP – 12 hrs shift&#10;LC5 – boiler warm-up only">${esc(rem.__notes || "")}</textarea></label>`; })()}
+        <p class="small muted">Remarks are kept on this device for this day.</p></div></div></section>
+      <section class="card"><div class="row between"><h2>Questions for technicians</h2><button class="btn primary" data-act="gasCopyQ">Copy selected questions</button></div>
+        <p class="small muted">Suggested from today's figures. Tick, edit, or add your own, then paste them in the WhatsApp group.</p>
+        <div class="qlist">${qHTML}${(ui.gasQx || []).filter((x) => x.d === d).map((x, i) => `<label class="qrow"><input type="checkbox" checked disabled><textarea readonly rows="2">${esc(x.q)}</textarea><button type="button" class="btn sm" data-act="gasQdel" data-id="${i}">✕</button></label>`).join("")}</div>
+        <form class="form-inline" id="fGasQ"><label class="field"><span>Client</span><select name="c"><option value="">—</option>${R.rows.filter((r) => r.today || r.peak[1]).map((r) => `<option>${esc(r.c)}</option>`).join("")}</select></label>
+          <label class="field"><span>Question</span><select name="t"><option value="off">Why is it off?</option><option value="plan">What is the production plan?</option><option value="low">Why is consumption low?</option><option value="high">Why is consumption high?</option><option value="own">My own question…</option></select></label>
+          <label class="field full"><span>Your question (optional)</span><input name="q" placeholder="Type your own question"></label><button class="btn">Add question</button></form>
+        <pre class="wa-text" id="gasQtxt" hidden></pre></section>
       <section class="card"><div class="row between"><h2>Daily trend</h2>${sel ? `<button class="btn sm" data-act="gasCust" data-id="">Show all customers</button>` : '<span class="small muted">Tap a customer below to see its own trend</span>'}</div>${chart}</section>
-      <section class="card"><h2>By customer – ${fmtD(d)}</h2><div class="tablewrap"><table class="gas"><thead><tr>${th("name", "Customer")}${th("today", "Day", "num")}${th("usual", "Usual", "num")}${th("delta", "vs usual", "num")}<th class="num">Last week</th><th class="num">30-day peak</th><th class="num">% of peak</th><th class="num">30-day low</th><th class="num">Zero days</th><th>Flags</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr class="${ui.gasCust === r.c ? "sel" : ""}"><td><button class="linkbtn" data-act="gasCust" data-id="${esc(r.c)}"><b>${esc(r.c)}</b></button>${r.short ? ` <span class="small muted">${esc(r.short)}</span>` : ""}</td>
-          <td class="num mono"><b>${fmtI(r.today)}</b></td><td class="num mono">${fmtI(r.usual)}</td><td class="num">${arrow(r.dUsual)}</td><td class="num mono">${fmtI(r.sameWk)}</td>
-          <td class="num mono">${fmtI(r.peak[1])}<br><span class="small muted">${r.peak[0] ? fmtD(r.peak[0]) : ""}</span></td><td class="num">${r.pctPeak === null ? "–" : r.pctPeak + "%"}</td>
-          <td class="num mono">${r.low[1] ? fmtI(r.low[1]) : "–"}</td><td class="num">${r.zeroDays || ""}</td><td>${r.flags.map((f) => `<span class="pill ${f[0]}">${f[1]}</span>`).join(" ")}</td></tr>`).join("")}
-        <tr class="total"><td><b>Total</b></td><td class="num mono"><b>${fmtI(T.today)}</b></td><td class="num mono">${fmtI(T.usual)}</td><td class="num">${arrow(pu)}</td><td class="num mono">${fmtI(T.wk)}</td><td colspan="5"></td></tr>
-        </tbody></table></div><p class="small muted">Usual = average of the same weekday over the last 4 weeks. Flags: Stopped (no gas), Low (&lt;60% of usual), High (&gt;140%), 30-day peak, Below MGO pace (projected month under MGO).${idle.length ? ` No gas in the last 30 days: ${idle.map((r) => esc(r.c)).join(", ")}.` : ""}</p></section>
-      <section class="card"><h2>Month to date vs contract – ${T.days} of ${T.dim} days</h2><div class="tablewrap"><table><thead><tr><th>Customer</th><th class="num">MTD</th><th class="num">Same days last month</th><th class="num">Projected month</th><th class="num">MGO</th><th class="num">Proj. % MGO</th><th class="num">Contract</th><th class="num">Proj. % contract</th></tr></thead><tbody>
-        ${R.rows.filter((r) => r.mtd || r.mgo).sort((a, b) => (a.mgo ? a.proj / a.mgo : 9) - (b.mgo ? b.proj / b.mgo : 9)).map((r) => { const pg = r.mgo ? Math.round((r.proj / r.mgo) * 100) : null, pc = r.mcq ? Math.round((r.proj / r.mcq) * 100) : null;
-          return `<tr><td>${esc(r.c)}</td><td class="num mono">${fmtI(r.mtd)}</td><td class="num mono">${fmtI(r.pmtd)} ${arrow(pct(r.mtd, r.pmtd))}</td><td class="num mono">${fmtI(r.proj)}</td><td class="num mono">${r.mgo ? fmtI(r.mgo) : "–"}</td>
-            <td class="num">${pg === null ? "–" : `<span class="pill ${pg < 100 ? "red" : pg < 110 ? "amber" : "green"}">${pg}%</span>`}</td><td class="num mono">${r.mcq ? fmtI(r.mcq) : "–"}</td><td class="num">${pc === null ? "–" : pc + "%"}</td></tr>`; }).join("")}
-        <tr class="total"><td><b>Total</b></td><td class="num mono"><b>${fmtI(T.mtd)}</b></td><td class="num mono">${fmtI(T.pmtd)} ${arrow(pct(T.mtd, T.pmtd))}</td><td class="num mono"><b>${fmtI(T.proj)}</b></td><td class="num mono">${fmtI(T.mgo)}</td><td class="num">${T.mgo ? Math.round((T.proj / T.mgo) * 100) + "%" : "–"}</td><td class="num mono">${fmtI(T.mcq)}</td><td class="num">${T.mcq ? Math.round((T.proj / T.mcq) * 100) + "%" : "–"}</td></tr>
-        </tbody></table></div><p class="small muted">Projected month = month-to-date ÷ days so far × days in month. Red = projected below MGO.</p></section>
+      <section class="card"><h2>By customer – ${fmtD(d)}</h2><div class="tablewrap"><table class="gas"><thead><tr>${th("name", "Customer")}${th("today", "Day", "num")}${th("sameWk", "Last week", "num")}${th("usual", "Usual " + wdLong.slice(0, 3), "num")}${th("delta", "vs usual", "num")}${th("avg30", "30-day avg", "num")}<th class="num">% of avg</th><th class="num">30-day peak</th><th>Status</th></tr></thead><tbody>
+        ${rows.map((r) => { const st = G.status[r.c]; return `<tr class="${ui.gasCust === r.c ? "sel" : ""} ${st && st[0] === "red" ? "rowalert" : ""}"><td><button class="linkbtn" data-act="gasCust" data-id="${esc(r.c)}"><b>${esc(gasDn(r.c))}</b></button>${gasDn(r.c) !== r.c ? `<br><span class="small muted">${esc(r.c)}</span>` : ""}</td>
+          <td class="num mono"><b>${fmtI(r.today)}</b></td><td class="num mono">${fmtI(r.sameWk)}</td><td class="num mono">${fmtI(r.usual)}</td><td class="num">${arrow(r.dUsual)}</td><td class="num mono">${fmtI(r.avg30)}</td>
+          <td class="num">${r.avg30 ? Math.round((r.today / r.avg30) * 100) + "%" : "–"}</td><td class="num mono">${fmtI(r.peak[1])}<br><span class="small muted">${r.peak[0] ? fmtD(r.peak[0]) : ""}</span></td>
+          <td>${st ? `<span class="pill ${st[0]}">${st[1]}</span>` : ""}</td></tr>`; }).join("")}
+        <tr class="total"><td><b>Total</b></td><td class="num mono"><b>${fmtI(T.today)}</b></td><td class="num mono">${fmtI(T.wk)}</td><td class="num mono">${fmtI(T.usual)}</td><td class="num">${arrow(pu)}</td><td class="num mono">${fmtI(T.avg30)}</td><td colspan="3"></td></tr>
+        </tbody></table></div><p class="small muted">Usual = average of the same weekday over the last 4 weeks. Drop = 30% or more below yesterday and the usual weekday (red = 70% or more). Low = below 40% of its 30-day average. ${G.idle.length ? `No gas in the last 30 days: ${G.idle.map(esc).join(", ")}.` : ""}</p></section>
       <div class="row"><button class="btn" data-act="gasReload">Reload data</button></div></div>`;
+  }
+  /** Groups used by the report text, the questions and the table */
+  const gasDn = (c) => ((ui.gas && ui.gas.names) || {})[c] || c; // name as used in WhatsApp
+  function gasSummary(R, d) {
+    const prev = addDays(d, -1);
+    const hasHist = (c) => R.all.some((x) => x < d && x >= addDays(d, -30) && ((ui.gas.rows.find((r) => r[0] === x && r[1] === c) || [0, 0, 0])[2] > 0));
+    const yest = (c) => (ui.gas.rows.find((r) => r[0] === prev && r[1] === c) || [0, 0, 0])[2];
+    const all = R.rows.map((r) => Object.assign({}, r, { yest: yest(r.c) }));
+    const major = all.filter((r) => r.today > 0).sort((a, b) => b.today - a.today).slice(0, 6);
+    const off = all.filter((r) => r.today <= 0).map((r) => r.c);
+    const restarted = all.filter((r) => r.today >= 300 && r.yest <= 0 && hasHist(r.c)).map((r) => r.c);
+    const drop = all.filter((r) => r.today > 0 && r.yest >= 300 && r.usual >= 300 && r.today <= r.yest * 0.7 && r.today <= r.usual * 0.7 && !restarted.includes(r.c))
+      .map((r) => ({ r, py: pct(r.today, r.yest), pu: pct(r.today, r.usual) })).sort((a, b) => a.pu - b.pu);
+    const drop70 = drop.filter((x) => x.pu <= -70);
+    const low40 = all.filter((r) => r.today > 0 && r.avg30 >= 300 && r.today < r.avg30 * 0.4 && !drop.some((x) => x.r.c === r.c) && !restarted.includes(r.c)).map((r) => ({ r, p: Math.round((r.today / r.avg30) * 100) }));
+    const status = {};
+    off.forEach((c) => (status[c] = ["", "OFF"]));
+    low40.forEach((x) => (status[x.r.c] = ["amber", "Low"]));
+    drop.forEach((x) => (status[x.r.c] = [x.pu <= -70 ? "red" : "amber", "Drop " + -x.pu + "%"]));
+    restarted.forEach((c) => (status[c] = ["blue", "Restarted"]));
+    const idle = R.rows.filter((r) => !r.today && !r.peak[1]).map((r) => r.c);
+    return { major, off, restarted, drop, drop70, low40, idle, status, all };
+  }
+  const gasRemKey = (d) => "cfd.gasRem." + d;
+  function gasRem(d) { try { return JSON.parse(LS.get(gasRemKey(d)) || "{}"); } catch (e) { return {}; } }
+  function gasReportText(R, d, G) {
+    const T = R.T; const wd = parse(d).toLocaleDateString("en-GB", { weekday: "long" });
+    const pc = (p) => (p === null ? "–" : (p > 0 ? "▲ " : p < 0 ? "▼ " : "") + Math.abs(p) + "%");
+    const rem = gasRem(d); const rm = (c) => (rem[c] ? " – " + rem[c] : "");
+    const row = (c) => G.all.find((r) => r.c === c) || {};
+    const L = [];
+    L.push("Good morning,", "");
+    L.push("DAILY GAS CONSUMPTION – " + fmtD(d, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + ((ui.gas.src || {})[d] === "meter" ? " (08:00 reading)" : ""));
+    L.push("Total: " + fmtI(T.today) + " Sm³");
+    L.push("• Same day last week: " + fmtI(T.wk) + " Sm³ (" + pc(pct(T.today, T.wk)) + ")");
+    L.push("• " + wd + " average: " + fmtI(T.usual) + " Sm³ (" + pc(pct(T.today, T.usual)) + ")");
+    L.push("", "MAJOR CLIENTS");
+    G.major.forEach((r) => L.push(gasDn(r.c) + " – " + fmtI(r.today) + " Sm³ (" + pc(pct(r.today, r.yest)) + " vs yesterday)" + rm(r.c)));
+    if (G.drop.length) { L.push("", "MAJOR DROP (30% or more below yesterday and " + wd + " average)"); G.drop.forEach((x) => L.push((x.pu <= -70 ? "⚠ " : "") + gasDn(x.r.c) + " – " + fmtI(x.r.today) + " Sm³ (" + pc(x.py) + " vs yesterday, " + pc(x.pu) + " vs " + wd.slice(0, 3) + " avg)" + rm(x.r.c))); }
+    if (G.low40.length) { L.push("", "LOW CONSUMPTION (below 40% of average)"); G.low40.forEach((x) => L.push(gasDn(x.r.c) + " – " + fmtI(x.r.today) + " Sm³ (" + x.p + "% of average)" + rm(x.r.c))); }
+    if (G.restarted.length) { L.push("", "STARTED AGAIN"); G.restarted.forEach((c) => L.push(gasDn(c) + " – " + fmtI(row(c).today) + " Sm³" + rm(c))); }
+    L.push("", "OFF: " + (G.off.length ? G.off.map(gasDn).join(", ") : "None") + (rem.__off ? " – " + rem.__off : ""));
+    const notes = String(rem.__notes || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    if (notes.length) L.push("", "NOTES", ...notes);
+    L.push("", "All other sites are running OK.");
+    return L.join("\n");
+  }
+  function gasQuestions(G, d) {
+    const q = [];
+    G.off.filter((c) => !G.idle.includes(c)).forEach((c) => q.push(`Why is ${gasDn(c)} off today? When will it start again?`));
+    G.drop.forEach((x) => q.push(`${gasDn(x.r.c)} consumption dropped ${-x.pu}% (${fmtI(x.r.today)} Sm³). Is production low, or is there a problem at site?`));
+    G.low40.forEach((x) => q.push(`What is the production plan for ${gasDn(x.r.c)}? Consumption is low (${fmtI(x.r.today)} Sm³, ${x.p}% of average).`));
+    G.restarted.forEach((c) => q.push(`${gasDn(c)} has started again (${fmtI((G.all.find((r) => r.c === c) || {}).today)} Sm³). Is it back to normal production?`));
+    return q;
+  }
+  async function copyText(tx, pre) {
+    let ok = false;
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(tx); ok = true; } } catch (e) {}
+    if (!ok) { try { const ta = document.createElement("textarea"); ta.value = tx; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (x) {} }
+    if (ok) toast("Copied. Paste it in WhatsApp.");
+    else if (pre) { pre.hidden = false; const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("The text is selected – press Ctrl+C (phone: long-press → Copy).", true); }
   }
   function siteInfoView() {
     const q = (ui.siteQ || "").toLowerCase(); const isEng = me().role === "engineer";
@@ -2014,6 +2078,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
   /* ================= events ================= */
   document.addEventListener("change", (e) => {
     if (e.target.id === "gasDate") { ui.gasDate = e.target.value; render(); return; }
+    if (e.target.dataset && e.target.dataset.gasq !== undefined) { ui.gasQ = ui.gasQ || {}; ui.gasQ[$("#gasDate").value + "|" + e.target.dataset.gasq] = e.target.checked; return; }
     if (e.target.id === "meterDate") { ui.meterDate = e.target.value; ui.meterOpen = null; render(); return; }
     const mrow = e.target.closest && e.target.closest("[data-mcfg]");
     if (mrow && e.target.dataset.mf) { ui.meterCfg = true; const k = e.target.dataset.mf; api("meterConfig", { id: mrow.dataset.mcfg, [k]: k === "active" ? e.target.checked : e.target.value }); return; }
@@ -2045,6 +2110,8 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
   });
   document.addEventListener("keydown", (e) => { if (e.target.id === "chatTxt" && e.key === "Enter" && !e.shiftKey && window.matchMedia("(min-width: 761px)").matches) { e.preventDefault(); $("#fChat").requestSubmit(); } });
   document.addEventListener("input", (e) => {
+    if (e.target.dataset && e.target.dataset.gasrem !== undefined && ui.gasCur) { const d = ui.gasCur.d; const rem = gasRem(d); const v = e.target.value; if (v.trim()) rem[e.target.dataset.gasrem] = e.target.dataset.gasrem === "__notes" ? v : v.trim(); else delete rem[e.target.dataset.gasrem]; try { LS.set(gasRemKey(d), JSON.stringify(rem)); } catch (x) {} const pre = $("#gasRep"); if (pre) pre.textContent = gasReportText(ui.gasCur.R, d, ui.gasCur.G); return; }
+    if (e.target.dataset && e.target.dataset.gasqt !== undefined) { ui.gasQt = ui.gasQt || {}; ui.gasQt[$("#gasDate").value + "|" + e.target.dataset.gasqt] = e.target.value; return; }
     if (e.target.id === "libQ") { ui.libQ = e.target.value; const q = ui.libQ.toLowerCase(); document.querySelectorAll("[data-lq]").forEach((c) => { c.hidden = !!q && !c.dataset.lq.includes(q); }); return; }
     if (e.target.id === "siteQ") { ui.siteQ = e.target.value; const q = ui.siteQ.toLowerCase(); document.querySelectorAll("[data-sq]").forEach((c) => { c.hidden = !!q && !c.dataset.sq.includes(q); }); return; }
     if (e.target.id === "chatTxt") { e.target.style.height = "auto"; e.target.style.height = Math.min(120, e.target.scrollHeight) + "px"; }
@@ -2081,6 +2148,15 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
       case "gasSort": ui.gasSort = id; render(); return;
       case "gasCust": ui.gasCust = id || null; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return;
       case "gasReload": ui.gas = null; render(); return;
+      case "gasCopy": copyText($("#gasRep").textContent, $("#gasRep")); return;
+      case "gasCopyQ": {
+        const d = $("#gasDate").value; const items = [];
+        document.querySelectorAll("[data-gasqt]").forEach((ta) => { const i = ta.dataset.gasqt; const cb = document.querySelector(`[data-gasq="${i}"]`); if (cb && cb.checked && ta.value.trim()) items.push(ta.value.trim()); });
+        (ui.gasQx || []).filter((x) => x.d === d).forEach((x) => items.push(x.q));
+        if (!items.length) { toast("Tick at least one question.", true); return; }
+        const tx = "Daily consumption – questions (" + fmtD(d) + "):\n" + items.map((q, i) => (i + 1) + ". " + q).join("\n");
+        const pre = $("#gasQtxt"); pre.textContent = tx; copyText(tx, pre); return; }
+      case "gasQdel": { const d = $("#gasDate").value; const mine = (ui.gasQx || []).filter((x) => x.d === d); const q = mine[+id]; ui.gasQx = (ui.gasQx || []).filter((x) => x !== q); render(); return; }
       case "meterLive": ui.meterLive = true; await api("roamsNow", {}); render(); return;
       case "meterLiveClose": ui.meterLive = false; render(); return;
       case "meterGenerate": { if (b.textContent.includes("again") && !arm()) return; await api("meterGenerate", {}); return; }
@@ -2166,6 +2242,11 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     const f = e.target; if (f.id === "fLogin") return;
     if (f.classList.contains("meterEdit")) { e.preventDefault(); const r = await api("meterEdit", { date: f.dataset.date, meter: f.dataset.meter, reading: f.elements.reading.value, status: f.elements.status.value, note: f.elements.note.value.trim() }); if (r && r.ok) { ui.meterOpen = null; render(); } return; }
     if (f.id === "fMeterTime") { e.preventDefault(); await api("meterConfig", { cutoff: f.elements.cutoff.value.trim() }); await api("meterConfig", { deadline: f.elements.deadline.value.trim() }); await api("meterConfig", { folder: f.elements.folder.value.trim() }); return; }
+    if (f.id === "fGasQ") { e.preventDefault(); const c = f.elements.c.value, tp = f.elements.t.value, own = f.elements.q.value.trim();
+      const T = { off: `Why is ${c} off?`, plan: `What is the production plan for ${c}?`, low: `Why is ${c} consumption low?`, high: `Why is ${c} consumption high?` };
+      const q = own ? (c && !own.toLowerCase().includes(c.toLowerCase()) ? c + ": " + own : own) : tp !== "own" && c ? T[tp] : "";
+      if (!q) { toast("Choose a client and a question, or type your own.", true); return; }
+      (ui.gasQx = ui.gasQx || []).push({ d: $("#gasDate").value, q }); render(); return; }
     if (f.id === "fMeterAdd") { e.preventDefault(); ui.meterCfg = true; await api("meterConfig", { label: f.elements.label.value.trim(), group: f.elements.group.value }); return; }
     if (f.classList.contains("supadd")) { e.preventDefault(); const r = await api("addSupport", { sup: f.dataset.sup, slot: f.elements.slot.value, tech: f.elements.tech.value }); render(); return; }
     e.preventDefault();
