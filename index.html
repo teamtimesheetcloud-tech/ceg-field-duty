@@ -296,6 +296,7 @@ dialog::backdrop { background: rgba(8, 18, 30, .6); }
 @media (prefers-reduced-motion: no-preference) { .banner { animation: drop .25s ease-out; } @keyframes drop { from { transform: translate(-50%, -16px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } } }
 .pushcard { border-color: #69BD45; background: linear-gradient(135deg, var(--surface), var(--green-soft)); }
 footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
+.gas-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px}.gas-st select{width:100%}
 </style>
 </head>
 <body>
@@ -1185,7 +1186,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
       <p class="small muted">Changes save immediately. A site with no PRMS Live link is entered by hand each day.</p>
       <p class="small muted"><b>Behaviour</b> (second box under the name), used by the Consumption report:<br>
         <code>onoff</code> – only ON/OFF · <code>onoff low&lt;50%</code> – low below 50% of its average · <code>onoff low&lt;7000</code> – low below 7,000 Sm³ (add a word, e.g. <code>onoff low&lt;25000 Low production</code>)<br>
-        <code>levels 1000:Warm-up only | Full production</code> – label by consumption (below 1,000 / above) · <code>shift 16</code> or <code>shift 12</code> – reports "16 hrs shift" when not a full day (add <code>full=9000</code> to fix the full-day Sm³) · <code>none</code> – no update in the report</p></details></section>` : "";
+        <code>levels 1000:Warm-up only | Full production</code> – label by consumption (below 1,000 / above; add <code>| +Line preparation</code> for a choice you pick by hand) · <code>shift 16</code> or <code>shift 12</code> – reports "16 hrs shift" when not a full day (add <code>full=9000</code> to fix the full-day Sm³) · <code>none</code> – no update in the report</p></details></section>` : "";
     const todayConf = (mm.meterDays.find((x) => x.date === TODAY()) || {}).status === "confirmed";
     const lastRead = (id) => { const l = mm.meterReads.filter((x) => x.meter === id && x.reading !== null && x.reading !== "" && (x.date < TODAY() || (todayConf && x.date === TODAY()))).sort((a, b) => (a.date < b.date ? -1 : 1)); return l[l.length - 1]; };
     const liveCard = ui.meterLive ? `<section class="card"><div class="row between"><h2>Live PRMS values</h2><button class="btn sm" data-act="meterLiveClose">Close</button></div>
@@ -1284,6 +1285,10 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
         <p class="small muted">Source: ${srcOf(d) === "meter" ? "confirmed daily meter reading (08:00 to 08:00)" : "PRMS Live portal daily figures (midnight to midnight)"}.</p></section>
       <section class="card"><div class="row between"><h2>Report</h2><button class="btn primary" data-act="gasCopy">Copy report</button></div>
         <div class="grid2"><pre class="wa-text gasrep" id="gasRep">${esc(report)}</pre>
+        <div><h3 class="small">Site status (pick to change what the report says)</h3>${!(ui.gas && ui.gas.rules) ? `<div class="errs">Site behaviour not received from the server – deploy the latest Code.gs (${NEED_SERVER}) as a new version.</div>` : ""}
+          <div class="gas-st">${G.all.filter((r) => G.auto[r.c] !== undefined).sort((a, b) => gasDn(a.c).localeCompare(gasDn(b.c))).map((r) => { const opts = ruleOptions(r.rule); const cur = G.chosen[r.c] || G.auto[r.c]; const list = opts.includes(cur) || !cur ? opts : [cur, ...opts];
+            return `<label class="field"><span>${esc(gasDn(r.c))} <span class="muted small">${fmtI(r.today)} Sm³</span>${G.chosen[r.c] ? ' <span class="pill blue">changed</span>' : ""}</span><select data-gasst="${esc(r.c)}">${!cur ? `<option value="">–</option>` : ""}${list.map((o) => `<option ${o === cur ? "selected" : ""} value="${esc(o)}">${esc(o)}${o === G.auto[r.c] ? " (auto)" : ""}</option>`).join("")}</select></label>`; }).join("")}</div>
+        </div>
         <div><h3 class="small">Add remarks (they go into the report)</h3>${(() => { const rem = gasRem(d); const items = [...G.major.map((r) => r.c), ...G.levels.map((x) => x.r.c), ...G.shift.map((x) => x.r.c), ...G.started, ...G.low.map((x) => x.r.c)].filter((c, i, a) => a.indexOf(c) === i);
           return items.map((c) => `<label class="field"><span>${esc(gasDn(c))}${G.status[c] ? ` <span class="pill ${G.status[c][0]}">${G.status[c][1]}</span>` : ""}</span><input data-gasrem="${esc(c)}" value="${esc(rem[c] || "")}" placeholder="e.g. 12 hrs shift / low production"></label>`).join("")
             + `<label class="field"><span>OFF sites remark</span><input data-gasrem="__off" value="${esc(rem.__off || "")}" placeholder="optional"></label>`
@@ -1313,12 +1318,19 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     if (low.startsWith("shift")) { const h = +(s.match(/shift\s+(\d+)/i) || [0, 16])[1]; const full = s.match(/full\s*=\s*([\d,]+)/i); return { type: "shift", h, full: full ? +full[1].replace(/,/g, "") : 0 }; }
     if (low.startsWith("levels")) {
       const parts = s.replace(/^levels\s*/i, "").split("|").map((x) => x.trim()).filter(Boolean);
-      const lv = parts.map((p) => { const m = p.match(/^([\d,]+)\s*:\s*(.+)$/); return m ? { below: +m[1].replace(/,/g, ""), label: m[2].trim() } : { below: Infinity, label: p }; });
-      return { type: "levels", lv };
+      const extra = parts.filter((p) => p.startsWith("+")).map((p) => p.slice(1).trim());
+      const lv = parts.filter((p) => !p.startsWith("+")).map((p) => { const m = p.match(/^([\d,]+)\s*:\s*(.+)$/); return m ? { below: +m[1].replace(/,/g, ""), label: m[2].trim() } : { below: Infinity, label: p }; });
+      return { type: "levels", lv, extra };
     }
     const r = { type: "onoff" }; const m = s.match(/low\s*<\s*([\d,]+)\s*(%?)\s*(.*)$/i);
     if (m) { if (m[2]) r.lowPct = +m[1].replace(/,/g, ""); else r.lowAbs = +m[1].replace(/,/g, ""); r.word = (m[3] || "").trim() || "Low consumption"; }
     return r;
+  }
+  /** Choices offered in the "Site status" dropdowns */
+  function ruleOptions(r) {
+    if (r.type === "levels") return [...r.lv.map((x) => x.label), ...(r.extra || []), "OFF"];
+    if (r.type === "shift") return [...new Set(["24 hrs", r.h + " hrs shift", "16 hrs shift", "12 hrs shift", "8 hrs shift"])].concat(["Low consumption", "OFF"]);
+    return ["Running OK", r.word || "Low consumption", "OFF"];
   }
   const ruleText = (r) => r.type === "none" ? "No update" : r.type === "shift" ? `${r.h} hrs / 24 hrs shift` : r.type === "levels" ? r.lv.map((x) => (x.below === Infinity ? "above: " : "below " + fmtI(x.below) + ": ") + x.label).join(" · ") : "ON/OFF" + (r.lowPct ? ` · low below ${r.lowPct}% of average` : r.lowAbs ? ` · low below ${fmtI(r.lowAbs)} Sm³` : "");
   /** Groups used by the report text, the questions and the table */
@@ -1343,6 +1355,21 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
       } else if (ru.lowAbs && r.today < ru.lowAbs) low.push({ r, label: ru.word, why: "below " + fmtI(ru.lowAbs) });
       else if (ru.lowPct && r.avgRun && r.today < (r.avgRun * ru.lowPct) / 100) low.push({ r, label: ru.word, why: Math.round((r.today / r.avgRun) * 100) + "% of average" });
     });
+    // the Engineer's choice from the "Site status" dropdowns wins over the automatic result
+    const rem = gasRem(d); const auto = {}; const chosen = {};
+    all.forEach((r) => {
+      const ru = r.rule; if (ru.type === "onoff" && !ru.lowAbs && !ru.lowPct) return; // plain ON/OFF sites have no dropdown
+      const a = r.today <= 0 ? "OFF" : (levels.find((x) => x.r === r) || shift.find((x) => x.r === r) || low.find((x) => x.r === r) || {}).label || (ru.type === "shift" ? "24 hrs" : ru.type === "levels" ? "" : "Running OK");
+      auto[r.c] = a; const pick = rem["__st|" + r.c]; if (!pick || pick === a) return;
+      chosen[r.c] = pick;
+      [levels, shift, low].forEach((L) => { const i = L.findIndex((x) => x.r === r); if (i >= 0) L.splice(i, 1); });
+      const oi = off.indexOf(r.c); if (oi >= 0) off.splice(oi, 1);
+      const si = started.indexOf(r.c); if (pick === "OFF" && si >= 0) started.splice(si, 1);
+      if (pick === "OFF") off.push(r.c);
+      else if (/^\d+ hrs shift$/.test(pick)) shift.push({ r, label: pick });
+      else if (/low/i.test(pick)) low.push({ r, label: pick });
+      else if (pick !== "24 hrs" && pick !== "Running OK") levels.push({ r, label: pick });
+    });
     const status = {};
     off.forEach((c) => (status[c] = ["", "OFF"]));
     levels.forEach((x) => (status[x.r.c] = [/low|can line|warm/i.test(x.label) ? "amber" : "green", x.label]));
@@ -1350,7 +1377,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     low.forEach((x) => (status[x.r.c] = ["amber", x.label]));
     started.forEach((c) => (status[c] = ["green", "Started today"]));
     const idle = R.rows.filter((r) => !r.today && !r.peak[1]).map((r) => r.c);
-    return { major, off, started, levels, shift, low, idle, status, all };
+    return { major, off, started, levels, shift, low, idle, status, all, auto, chosen };
   }
   const gasRemKey = (d) => "cfd.gasRem." + d;
   function gasRem(d) { try { return JSON.parse(LS.get(gasRemKey(d)) || "{}"); } catch (e) { return {}; } }
@@ -2139,6 +2166,7 @@ footer.foot { padding-block: 0 30px; font-size: .8rem; color: var(--muted); }
     if (t.id === "allowNoGps") { api("setting", { key: "allowNoGps", value: t.checked }); return; }
     if (t.closest("#supEditor") && ui.draft) { if (applyEditorEvent(e, ui.draft, "s")) render(); return; }
     const rk = t.closest("[data-roster]"); if (rk) { if (applyEditorEvent(e, ui.engEdit[rk.dataset.roster], "e")) render(); return; }
+    if (t.dataset.gasst !== undefined && ui.gasCur) { const d = ui.gasCur.d; const rem = gasRem(d); const k = "__st|" + t.dataset.gasst; if (t.value && t.value !== ui.gasCur.G.auto[t.dataset.gasst]) rem[k] = t.value; else delete rem[k]; try { LS.set(gasRemKey(d), JSON.stringify(rem)); } catch (x) {} render(); return; }
     if (t.dataset.usup) { api("userUpdate", { id: t.dataset.usup, field: "sup", value: t.value }); return; }
     if (t.dataset.umobile) { api("userUpdate", { id: t.dataset.umobile, field: "mobile", value: t.value }); return; }
     if (t.dataset.slotf) { const [f, id] = t.dataset.slotf.split("|"); api("slotUpdate", { id, field: f, value: f === "mandatory" ? t.checked : t.value }); return; }
